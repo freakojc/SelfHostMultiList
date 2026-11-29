@@ -28,6 +28,7 @@ import {
   normalizeList,
   readList,
   saveSettings,
+  sortTabs,
   toFile,
   writeList,
 } from '../core/vault.js';
@@ -35,6 +36,7 @@ import { currentLanguage, LANGUAGE_NAMES, LANGUAGES, text, useLanguage } from '.
 import { readWatchlists, searchSymbols, setChartSymbol } from '../page.js';
 
 const REFRESH_MS = 30_000;
+const MESSAGE_MS = 5_000;
 const DEFAULT_GROUP = '自选';
 const VERSION = chrome.runtime.getManifest().version;
 const GITHUB_URL = 'https://github.com/freakojc/SelfHostMultiList';
@@ -109,10 +111,24 @@ function groupForAdding() {
   return group;
 }
 
+let messageTimer = null;
+
 function setMessage(message, bad = false) {
   state.message = message;
   state.bad = bad;
   renderMessage();
+  if (messageTimer) {
+    clearTimeout(messageTimer);
+    messageTimer = null;
+  }
+  // A line at the bottom is a note that the step was done, not a badge: it goes away by itself, and a
+  // newer note starts the wait again.
+  if (message) {
+    messageTimer = setTimeout(() => {
+      messageTimer = null;
+      setMessage('');
+    }, MESSAGE_MS);
+  }
 }
 
 // A message stays until it is replaced or closed: the panel is a page that a reader leaves open, and
@@ -311,6 +327,7 @@ function paintTabs() {
     parts.push(node('button', { type: 'button', class: 'tab-add', title: text('rename'), 'aria-label': text('rename'), onclick: () => renameTab(activeTab()) }, '✎'));
   }
   parts.push(node('button', { type: 'button', class: 'tab-add', title: text('addTab'), 'aria-label': text('addTab'), onclick: addTab }, '+'));
+  parts.push(node('button', { type: 'button', class: 'tab-add', title: text('sortTabs'), 'aria-label': text('sortTabs'), onclick: tabSortDialog }, '↕'));
   tabsBar.replaceChildren(...parts);
 }
 
@@ -911,6 +928,94 @@ function removeTab(tab) {
     state.list.active = all.id;
     save();
     paint();
+  });
+}
+
+// The order of the custom tabs. A long press lifts a row, a drag moves it, and Save puts the list in
+// the order that is on the screen; All is not in the dialog because it is always first.
+function tabSortDialog() {
+  const tabs = state.list.tabs.filter((tab) => tab.id !== ALL_TAB);
+  const list = node('div', { class: 'sort-list', role: 'list' });
+  // A long press is also the gesture that opens the browser's own menu; here it lifts a row.
+  list.addEventListener('contextmenu', (event) => event.preventDefault());
+  let drag = null;
+
+  const rowFor = (tab) => {
+    const row = node(
+      'div',
+      { class: 'sort-item', role: 'listitem', dataset: { id: tab.id } },
+      node('span', { class: 'sort-handle', 'aria-hidden': 'true' }, '⋮⋮'),
+      node('span', { class: 'sort-name' }, tab.name),
+    );
+    row.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      const startY = event.clientY;
+      const timer = setTimeout(() => {
+        drag = row;
+        row.classList.add('dragging');
+        try {
+          row.setPointerCapture(event.pointerId);
+        } catch {
+          // The pointer may already be gone; the window listeners below still move the row.
+        }
+      }, 300);
+      const finish = () => {
+        clearTimeout(timer);
+        window.removeEventListener('pointermove', around);
+        window.removeEventListener('pointerup', finish);
+        window.removeEventListener('pointercancel', finish);
+        if (drag) {
+          drag.classList.remove('dragging');
+          drag = null;
+        }
+      };
+      const around = (moveEvent) => {
+        if (!drag) {
+          if (Math.abs(moveEvent.clientY - startY) > 8) finish();
+          return;
+        }
+        if (drag !== row) return;
+        moveEvent.preventDefault();
+        const rows = [...list.querySelectorAll('.sort-item')];
+        const target = rows.find((other) => {
+          if (other === row) return false;
+          const box = other.getBoundingClientRect();
+          return moveEvent.clientY < box.top + box.height / 2;
+        });
+        if (target) list.insertBefore(row, target);
+        else list.append(row);
+      };
+      window.addEventListener('pointermove', around);
+      window.addEventListener('pointerup', finish);
+      window.addEventListener('pointercancel', finish);
+    });
+    return row;
+  };
+
+  if (tabs.length === 0) {
+    list.append(node('p', { class: 'sort-empty' }, text('sortEmpty')));
+  } else {
+    for (const tab of tabs) list.append(rowFor(tab));
+  }
+
+  dialog({
+    title: text('sortTabs'),
+    body: [tabs.length > 1 ? node('p', { class: 'sort-hint' }, text('sortHint')) : null, list],
+    actions: [
+      { label: text('cancel') },
+      {
+        label: text('save'),
+        tone: 'primary',
+        onClick: () => {
+          if (tabs.length === 0) return;
+          const ids = [...list.querySelectorAll('.sort-item')].map((item) => item.dataset.id);
+          state.list = sortTabs(state.list, ids);
+          save();
+          paint();
+          setMessage(text('tabsSorted'));
+        },
+      },
+    ],
   });
 }
 

@@ -193,6 +193,22 @@ export function mergeTabs(list, tabs) {
   return next;
 }
 
+// Puts the custom tabs in the order that the sort dialog saved. The all tab is still first, and an id
+// that is no longer there is passed over.
+export function sortTabs(list, ids) {
+  const next = normalizeList(list);
+  const all = next.tabs.find((tab) => tab.id === ALL_TAB);
+  const custom = next.tabs.filter((tab) => tab.id !== ALL_TAB);
+  const placed = [];
+  for (const id of ids) {
+    const tab = custom.find((item) => item.id === id);
+    if (tab && !placed.includes(tab)) placed.push(tab);
+  }
+  for (const tab of custom) if (!placed.includes(tab)) placed.push(tab);
+  next.tabs = all ? [all, ...placed] : placed;
+  return next;
+}
+
 export const fileStamp = (date = new Date()) => {
   const pad = (value) => String(value).padStart(2, '0');
   return `${date.getFullYear()}${pad(date.getMonth() + 1)}${pad(date.getDate())}`;

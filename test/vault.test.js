@@ -13,6 +13,7 @@ import {
   readSettings,
   saveSettings,
   SETTINGS_KEY,
+  sortTabs,
   toFile,
   writeList,
 } from '../extension/core/vault.js';
@@ -169,6 +170,23 @@ test('a file is refused with a reason, not a throw', () => {
   const group = (symbol) => [{ name: 'A', groups: [{ name: 'G', symbols: [symbol] }] }];
   assert.equal(refused(group({ id: 42 })), 'symbol');
   assert.equal(refused(group({ id: 'X'.repeat(60) })), 'symbol');
+});
+
+test('the tabs are put in the saved order, with the all tab still first', () => {
+  const list = normalizeList({
+    tabs: [
+      { id: 'all', name: '全部', groups: [] },
+      { id: 'a', name: 'A', groups: [] },
+      { id: 'b', name: 'B', groups: [] },
+      { id: 'c', name: 'C', groups: [] },
+    ],
+    active: 'b',
+  });
+  const sorted = sortTabs(list, ['c', 'a', 'gone']);
+  assert.deepEqual(sorted.tabs.map((tab) => tab.id), ['all', 'c', 'a', 'b']);
+  assert.equal(sorted.active, 'b', 'the open tab does not change');
+  const again = sortTabs(sorted, ['b', 'c']);
+  assert.deepEqual(again.tabs.map((tab) => tab.id), ['all', 'b', 'c', 'a']);
 });
 
 test('a merged file keeps the list and adds the file after it', () => {

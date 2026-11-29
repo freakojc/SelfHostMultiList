@@ -32,7 +32,7 @@ test('the manifest is a version 3 side panel of this version', () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, '__MSG_extName__');
   assert.equal(manifest.description, '__MSG_extDescription__');
-  assert.equal(manifest.version, '0.1.0');
+  assert.equal(manifest.version, '0.1.1');
   assert.equal(manifest.default_locale, 'en');
   assert.equal(manifest.side_panel.default_path, 'panel/index.html');
   assert.equal(manifest.background.type, 'module');
@@ -157,6 +157,17 @@ test('the bottom message closes, and About names the version, the address and th
   assert.match(js, /menuItem\(text\('about'\), aboutDialog\)/);
   assert.match(js, /text\('sourceNote'\)/);
   assert.match(js, /\$\('message-close'\)\.addEventListener\('click'/);
+});
+
+test('the tabs can be sorted, and a message closes itself', async () => {
+  const js = await read(join(extension, 'panel', 'panel.js'));
+  assert.match(js, /MESSAGE_MS = 5_000/);
+  assert.match(js, /function setMessage[\s\S]*setTimeout\([\s\S]*setMessage\(''\)/);
+  assert.match(js, /function tabSortDialog\(/);
+  assert.match(js, /sortTabs\(state\.list, ids\)/);
+  const css = await read(join(extension, 'panel/panel.css'));
+  assert.match(css, /\.sort-item\.dragging/);
+  assert.match(css, /touch-action: none/);
 });
 
 test('the group headers stick in a column, and the list bar is hidden', async () => {

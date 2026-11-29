@@ -295,7 +295,13 @@ export async function findSymbols(query) {
   const typed = readSymbol(asked);
   const bareWord = BARE_WORD.test(asked);
   const guessed = typed?.symbol && bareWord && TICKER.test(asked) ? { id: typed.symbol, name: '' } : null;
-  if (typed?.symbol && !bareWord) return [{ id: typed.symbol, name: '' }];
+  const exact = typed?.symbol ?? null;
+  // A mainland, Hong Kong or Taiwan code is looked up so that the result carries the company name;
+  // another exact code already has its name here, or gets it from the quote after it is added.
+  const needsName = exact !== null && ['cn', 'hk', 'tw'].includes(marketOf(exact));
+  if (exact && !bareWord && !needsName) return [{ id: exact, name: coinNameOf(exact) }];
+  // A bare word can be read as a ticker, but a name search must still put the named company first.
+  const pin = exact !== null && !bareWord;
 
   const lower = asked.toLowerCase();
   const coins = coinResults(asked);
@@ -307,5 +313,12 @@ export async function findSymbols(query) {
 
   const candidates = [...companies, ...coins, ...eastmoney];
   if (guessed) candidates.push(guessed);
-  return ranked(unique(candidates), asked).slice(0, MAX_RESULTS);
+  if (pin) candidates.unshift({ id: exact, name: coinNameOf(exact) });
+  const rows = ranked(unique(candidates), asked);
+  // The code that was typed stays first, whatever the indexes said about it.
+  if (pin) {
+    const at = rows.findIndex((row) => row.id === exact);
+    if (at > 0) rows.unshift(rows.splice(at, 1)[0]);
+  }
+  return rows.slice(0, MAX_RESULTS);
 }

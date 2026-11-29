@@ -125,12 +125,13 @@ test('a coin is found by its English name, its Chinese name or its pair base', (
   assert.equal(coinResults('比特币')[0].name, '比特幣');
 });
 
-test('a typed code answers without a request', async () => {
+test('a typed mainland code is looked up for its name', async () => {
   const stub = stubFetch(() => EASTMONEY);
   try {
     const found = await findSymbols('600519');
-    assert.deepEqual(found, [{ id: 'SSE:600519', name: '' }]);
-    assert.deepEqual(stub.asked, [], 'the code is exact, so nothing is asked');
+    assert.equal(found[0].id, 'SSE:600519');
+    assert.equal(found[0].name, '贵州茅台');
+    assert.ok(stub.asked.some((url) => url.includes('600519')), 'the search box is asked for the name');
   } finally {
     stub.restore();
   }
@@ -261,6 +262,7 @@ test('a word in lower case is a name, and a word in upper case can be a ticker',
   try {
     assert.deepEqual(await findSymbols('apple'), [], 'a name is not guessed at');
     assert.deepEqual(await findSymbols('AAPL'), [{ id: 'NASDAQ:AAPL', name: '' }], 'a ticker survives no network');
+    assert.deepEqual(await findSymbols('BINANCE:BTCUSDT'), [{ id: 'BINANCE:BTCUSDT', name: '比特币' }], 'a coin code carries its name from the table');
   } finally {
     stub.restore();
   }

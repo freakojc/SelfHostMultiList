@@ -777,6 +777,61 @@ button {
   line-height: 1.5;
 }
 
+/* ── the order of the tabs ── */
+.sort-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sort-hint {
+  margin: 0 0 10px;
+  color: var(--soft);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.sort-empty {
+  margin: 0;
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.sort-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.sort-item.dragging {
+  z-index: 1;
+  border-color: var(--accent);
+  background: var(--card);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 18%);
+  cursor: grabbing;
+}
+
+.sort-handle {
+  color: var(--soft);
+  font-size: 13px;
+  letter-spacing: -2px;
+}
+
+.sort-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* ── dialogs ── */
 dialog {
   border: 1px solid var(--line);
