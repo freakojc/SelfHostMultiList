@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title></title>
+    <link rel="stylesheet" href="panel.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <h1 data-word="title"></h1>
+      <button id="menu-button" type="button" class="icon-button" aria-haspopup="menu" aria-expanded="false" title="" aria-label=""></button>
+    </header>
+    <div id="menu" class="menu" role="menu" hidden></div>
+
+    <nav id="tabs" class="tabs" role="tablist" aria-label=""></nav>
+
+    <div class="list-actions">
+      <button id="add-group" type="button" class="list-action"><span class="plus" aria-hidden="true">+</span><span data-word="addGroup"></span></button>
+      <button id="add-symbol" type="button" class="list-action"><span class="plus" aria-hidden="true">+</span><span data-word="addSymbolAction"></span></button>
+      <button id="add-map" type="button" class="list-action"><span class="plus" aria-hidden="true">+</span><span data-word="mapAction"></span></button>
+    </div>
+
+    <section id="search-panel" class="search-panel" hidden>
+      <form id="search-form" class="search-form">
+        <input id="search-input" type="text" autocomplete="off" spellcheck="false" data-word-placeholder="search" />
+        <div id="search-types" class="search-types" role="group"></div>
+        <div id="search-results" class="search-results" role="listbox"></div>
+        <p id="search-message" class="search-message" role="status"></p>
+      </form>
+    </section>
+
+    <div id="columns" class="columns">
+      <span class="column-symbol" data-word="code"></span>
+      <span class="column-cell" data-column="price" data-word="price"></span>
+      <span class="column-cell" data-column="change" data-word="change"></span>
+      <span class="column-cell" data-column="percent" data-word="percent"></span>
+      <button id="columns-button" type="button" class="icon-button columns-button" title="" aria-label="" aria-haspopup="dialog"></button>
+    </div>
+
+    <main id="groups" class="groups"></main>
+
+    <div id="message-bar" class="message-bar" hidden>
+      <span id="message-text" class="message-text" role="status"></span>
+      <button id="message-close" type="button" class="message-close"></button>
+    </div>
+
+    <footer class="statusbar">
+      <span id="version"></span>
+      <span id="updated"></span>
+    </footer>
+
+    <script type="module" src="panel.js"></script>
+  </body>
+</html>

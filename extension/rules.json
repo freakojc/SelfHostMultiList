@@ -1,0 +1,14 @@
+[
+  {
+    "id": 10,
+    "priority": 100,
+    "action": {
+      "type": "modifyHeaders",
+      "requestHeaders": [{ "header": "referer", "operation": "set", "value": "https://finance.sina.com.cn/" }]
+    },
+    "condition": {
+      "requestDomains": ["hq.sinajs.cn"],
+      "resourceTypes": ["xmlhttprequest"]
+    }
+  }
+]

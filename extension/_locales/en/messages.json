@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "SelfHostMultiList",
+    "description": "Extension name, the same in every locale."
+  },
+  "extDescription": {
+    "message": "Self-hosted TradingView watchlist in the side panel: unlimited groups, public price sources, nothing leaves this browser.",
+    "description": "Store summary, 132 characters at most."
+  }
+}

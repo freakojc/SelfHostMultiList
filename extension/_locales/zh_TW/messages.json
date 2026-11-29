@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "SelfHostMultiList",
+    "description": "外掛名稱，各語言一致。"
+  },
+  "extDescription": {
+    "message": "自託管的 TradingView 側邊欄自選清單：分組不限，行情取自公開介面，資料只留在本機。",
+    "description": "商店簡介，最多 132 字。"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "name": "selfhostmultilist",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "A self-hosted TradingView side panel watchlist: unlimited groups, public price sources, nothing leaves this browser.",
+  "scripts": {
+    "test": "node --test",
+    "package": "node scripts/pack.mjs"
+  }
+}

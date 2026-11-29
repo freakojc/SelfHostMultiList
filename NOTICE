@@ -1,0 +1,39 @@
+# NOTICE
+
+## 生成方式
+
+SelfHostMultiList 完全由 AI 生成：代码、界面文案、图标、测试与打包脚本均由 AI 编写，项目维护者负责需求、审查与发布。使用前请自行审阅代码。
+
+## 许可
+
+Copyright (C) 2026 freakojc
+
+本项目以 GNU General Public License v3.0 发布，全文见 [LICENSE](LICENSE)。分发本项目的修改版时，必须继续以 GPL-3.0 公开相应源代码并附带许可证。
+
+## 数据来源
+
+行情与名称来自下列公开接口。它们的数据归各自所有者，本项目只读取并显示，未获得背书，也未与之建立合作：
+
+- 腾讯财经（`qt.gtimg.cn`）——A 股、港股行情
+- 新浪财经（`hq.sinajs.cn`）——A 股、港股行情（回退）
+- 东方财富（`push2.eastmoney.com`、`searchapi.eastmoney.com`）——A 股、港股行情（回退）与名称搜索
+- 台湾证券交易所（`mis.twse.com.tw`、`openapi.twse.com.tw`）——台股行情与上市公司名录
+- 证券柜台买卖中心（`www.tpex.org.tw`）——上柜公司名录
+- Yahoo Finance（`query1.finance.yahoo.com`）——美股、欧股、日股、韩股、指数、外汇、期货行情
+- Binance（`data-api.binance.vision`、`fapi.binance.com`）——加密货币现货与永续合约行情
+- Gate.io（`api.gateio.ws`）——加密货币行情
+- Bybit、OKX、Bitget、KuCoin、MEXC——加密货币行情（代码所在交易所，及 Binance / Gate.io 的回退）
+
+各接口的使用受其各自服务条款约束。使用者应自行确认其所在地区对上述数据的使用要求。
+
+## 商标
+
+TradingView 是 TradingView, Inc. 的商标。本项目与 TradingView 官方无关，也未获得其背书。
+
+默认（零注入）模式下，本项目只通过浏览器打开 TradingView 的公开图表地址。高体验模式在用户阅读并同意风险说明后，才会在用户自己的 TradingView 标签页里运行本项目编写的少量代码，用于读取该页面已登录状态下的自选清单、调用其符号搜索、切换图表标的；这些代码不读取密码或 Cookie 内容。
+
+Chrome、Edge 分别是 Google LLC、Microsoft Corporation 的商标。
+
+## 第三方库
+
+无。扩展本身与打包脚本都只使用标准 Web API 和 Node.js 内置模块，没有运行时依赖。图标由 `art/icon.svg` 渲染，不包含第三方图标素材。

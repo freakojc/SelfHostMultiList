@@ -1,0 +1,67 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extName__",
+  "version": "0.1.0",
+  "description": "__MSG_extDescription__",
+  "default_locale": "en",
+  "minimum_chrome_version": "117",
+  "permissions": [
+    "sidePanel",
+    "storage",
+    "scripting",
+    "unlimitedStorage",
+    "declarativeNetRequestWithHostAccess"
+  ],
+  "host_permissions": [
+    "https://*.tradingview.com/*",
+    "https://qt.gtimg.cn/*",
+    "https://hq.sinajs.cn/*",
+    "https://push2.eastmoney.com/*",
+    "https://searchapi.eastmoney.com/*",
+    "https://mis.twse.com.tw/*",
+    "https://openapi.twse.com.tw/*",
+    "https://www.tpex.org.tw/*",
+    "https://query1.finance.yahoo.com/*",
+    "https://data-api.binance.vision/*",
+    "https://fapi.binance.com/*",
+    "https://api.gateio.ws/*",
+    "https://api.bybit.com/*",
+    "https://www.okx.com/*",
+    "https://api.bitget.com/*",
+    "https://api.kucoin.com/*",
+    "https://api.mexc.com/*",
+    "https://contract.mexc.com/*"
+  ],
+  "declarative_net_request": {
+    "rule_resources": [
+      {
+        "id": "sina_referer",
+        "enabled": true,
+        "path": "rules.json"
+      }
+    ]
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "panel/index.html"
+  },
+  "action": {
+    "default_title": "SelfHostMultiList",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "128": "icons/icon-128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "128": "icons/icon-128.png"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzNZLtINpOa3JyS07Lpg+i79F7Eue5FD41wR3tbOEBaAmAFiTILI9muY9X+ox3Ah/zJC/f0yavLTf/M/EXQeSiXsw2IUPWTU7EiRvtTDSRlPhnfkAaOMbCDUL7XwAxRYO6m3+Mq5FR5YWmLhJAM9nHrv+WvbHolXue4cKC6MirdPR6WlyYoawSDvaVRH8w4z6GuH6ZsEdRpjvT77GQLf5z3HVUPdA9M4j/neujxPM3I74Ua/6GBSTjdlcmNWzB/r2vGxdox947/gyeIhrjOCTyT78Dp+svqfPXjH/z23065DLdMmlNvE1DpLrB/LGpRvtC2XLO2GCNgX2mSCTA/J/iwIDAQAB"
+}

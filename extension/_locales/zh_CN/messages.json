@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "SelfHostMultiList",
+    "description": "插件名称，各语言一致。"
+  },
+  "extDescription": {
+    "message": "自托管的 TradingView 侧边栏自选清单：分组不限，行情取自公开接口，数据只留在本机。",
+    "description": "商店简介，最多 132 字。"
+  }
+}
