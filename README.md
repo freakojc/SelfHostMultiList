@@ -4,7 +4,8 @@
 
 ![icon](art/icon.svg)
 
-<img width="294" height="655" alt="SelfHostMultiList-1" src="https://github.com/user-attachments/assets/8d13298a-ae13-444e-8d08-0ffa3459a60e" /> <img width="292" height="655" alt="SelfHostMultiList-2" src="https://github.com/user-attachments/assets/d2dfa52a-2971-4aba-95e5-a28b19d67465" />  <img width="293" height="651" alt="SelfHostMultiList-3" src="https://github.com/user-attachments/assets/b6e67c91-aec4-4a53-a066-f45565883aba" />
+<img width="294" height="655" alt="SelfHostMultiList-1" src="https://github.com/user-attachments/assets/8d13298a-ae13-444e-8d08-0ffa3459a60e" /> <img width="292" height="655" alt="SelfHostMultiList-2" src="https://github.com/user-attachments/assets/d2dfa52a-2971-4aba-95e5-a28b19d67465" />  <img width="293" height="651" alt="SelfHostMultiList-3" src="https://github.com/user-attachments/assets/b6e67c91-aec4-4a53-a066-f45565883aba" /> <img width="292" height="653" alt="SelfHostMultiList-4" src="https://github.com/user-attachments/assets/f2abab77-281f-434e-9f28-cfb9fd716d0d" />
+
 
 
 
