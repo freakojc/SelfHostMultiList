@@ -23,7 +23,7 @@ export const newGroup = (name) => ({ id: newId('g'), name, collapsed: false, sym
 // An empty list has the all tab, the one that a new install shows.
 export function emptyList() {
   const tab = { id: ALL_TAB, name: ALL_NAME, groups: [] };
-  return { version: LIST_VERSION, tabs: [tab], active: tab.id };
+  return { version: LIST_VERSION, tabs: [tab], active: tab.id, allOrder: [] };
 }
 
 // A mapping of a symbol, kept only when it points at another code.
@@ -69,7 +69,12 @@ export function normalizeList(value) {
   tabs.unshift(all);
   if (!all.name) all.name = ALL_NAME;
   const active = tabs.some((tab) => tab.id === value.active) ? value.active : tabs[0].id;
-  return { version: LIST_VERSION, tabs, active };
+  // The order of the all tab is a view of its own: it lists groups from every tab, and changing it
+  // must not move a group inside the tab that owns it.
+  const known = new Set(tabs.flatMap((tab) => tab.groups.map((group) => group.id)));
+  const asked = Array.isArray(value.allOrder) ? value.allOrder : [];
+  const allOrder = [...new Set(asked.filter((id) => typeof id === 'string' && known.has(id)))];
+  return { version: LIST_VERSION, tabs, active, allOrder };
 }
 
 export async function readList() {
@@ -88,6 +93,7 @@ export const DEFAULT_SETTINGS = {
   language: 'zh-CN',
   mode: 'local',
   consent: null,
+  trend: 'green',
   theme: readTheme(null),
   columns: readColumns(null),
   widths: [...DEFAULT_WIDTHS],
@@ -106,6 +112,7 @@ export function readSettings(raw) {
     language: ['zh-CN', 'zh-TW', 'en'].includes(value.language) ? value.language : DEFAULT_SETTINGS.language,
     mode: value.mode === 'tv' ? 'tv' : 'local',
     consent: readConsent(value.consent),
+    trend: value.trend === 'red' ? 'red' : 'green',
     theme: readTheme(value.theme),
     columns: readColumns(value.columns),
     widths: validWidths(value.widths) ? [...value.widths] : [...DEFAULT_WIDTHS],
@@ -206,6 +213,52 @@ export function sortTabs(list, ids) {
   }
   for (const tab of custom) if (!placed.includes(tab)) placed.push(tab);
   next.tabs = all ? [all, ...placed] : placed;
+  return next;
+}
+
+// Puts the groups of one tab in the order that the sort dialog saved. A group that is no longer there
+// is passed over, and every other group keeps its place after them.
+export function sortGroups(list, tabId, ids) {
+  const next = normalizeList(list);
+  const tab = next.tabs.find((item) => item.id === tabId);
+  if (!tab) return next;
+  const placed = [];
+  for (const id of ids) {
+    const group = tab.groups.find((item) => item.id === id);
+    if (group && !placed.includes(group)) placed.push(group);
+  }
+  for (const group of tab.groups) if (!placed.includes(group)) placed.push(group);
+  tab.groups = placed;
+  return next;
+}
+
+// The groups that the all tab shows, in the order that was saved for that view. A group that is not in
+// the saved order yet (a new one, for example) keeps the place its tab gives it, after the known ones.
+export function orderedGroups(list) {
+  const next = normalizeList(list);
+  const byId = new Map();
+  for (const tab of next.tabs) for (const group of tab.groups) byId.set(group.id, { tab, group });
+  const shown = [];
+  const seen = new Set();
+  for (const id of next.allOrder) {
+    const found = byId.get(id);
+    if (!found || seen.has(id)) continue;
+    seen.add(id);
+    shown.push(found);
+  }
+  for (const [id, found] of byId) if (!seen.has(id)) shown.push(found);
+  return shown;
+}
+
+// The order of the all tab only. The groups stay where they are inside their own tabs.
+export function sortAllGroups(list, ids) {
+  const next = normalizeList(list);
+  const known = new Set(next.tabs.flatMap((tab) => tab.groups.map((group) => group.id)));
+  const order = [];
+  for (const id of ids) {
+    if (known.has(id) && !order.includes(id)) order.push(id);
+  }
+  next.allOrder = order;
   return next;
 }
 

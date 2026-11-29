@@ -9,10 +9,13 @@ import {
   loadSettings,
   mergeTabs,
   normalizeList,
+  orderedGroups,
   readList,
   readSettings,
   saveSettings,
   SETTINGS_KEY,
+  sortAllGroups,
+  sortGroups,
   sortTabs,
   toFile,
   writeList,
@@ -99,6 +102,9 @@ test('settings are read with defaults, and the language is one of the three', ()
   assert.equal(readSettings({ language: 'fr' }).language, 'zh-CN');
   assert.equal(readSettings({ language: 'en' }).language, 'en');
   assert.equal(readSettings({ language: 'zh-TW' }).language, 'zh-TW');
+  assert.equal(readSettings({ trend: 'red' }).trend, 'red');
+  assert.equal(readSettings({ trend: 'green' }).trend, 'green');
+  assert.equal(readSettings({ trend: 'nope' }).trend, 'green');
   assert.deepEqual(readSettings({ other: true }), DEFAULT_SETTINGS, 'a field this panel does not keep is dropped');
 });
 
@@ -170,6 +176,63 @@ test('a file is refused with a reason, not a throw', () => {
   const group = (symbol) => [{ name: 'A', groups: [{ name: 'G', symbols: [symbol] }] }];
   assert.equal(refused(group({ id: 42 })), 'symbol');
   assert.equal(refused(group({ id: 'X'.repeat(60) })), 'symbol');
+});
+
+test('the groups are put in the saved order inside their own tab', () => {
+  const list = normalizeList({
+    tabs: [
+      { id: 'all', name: '全部', groups: [] },
+      {
+        id: 't',
+        name: 'T',
+        groups: [
+          { id: 'g1', name: 'One', symbols: [] },
+          { id: 'g2', name: 'Two', symbols: [] },
+          { id: 'g3', name: 'Three', symbols: [] },
+        ],
+      },
+      { id: 'u', name: 'U', groups: [{ id: 'h1', name: 'Other', symbols: [] }] },
+    ],
+    active: 't',
+  });
+  const sorted = sortGroups(list, 't', ['g3', 'g1', 'gone']);
+  assert.deepEqual(sorted.tabs[1].groups.map((group) => group.id), ['g3', 'g1', 'g2']);
+  assert.deepEqual(sorted.tabs[2].groups.map((group) => group.id), ['h1'], 'another tab is untouched');
+  assert.equal(sortGroups(list, 'gone', ['g1']).tabs[1].groups[0].id, 'g1', 'an unknown tab changes nothing');
+});
+
+test('the all tab has an order of its own, and the tabs keep theirs', () => {
+  const list = normalizeList({
+    tabs: [
+      { id: 'all', name: '全部', groups: [] },
+      {
+        id: 'a',
+        name: 'A',
+        groups: [
+          { id: 'a1', name: '清单一', symbols: [] },
+          { id: 'a2', name: '清单二', symbols: [] },
+        ],
+      },
+      { id: 'b', name: 'B', groups: [{ id: 'b1', name: '清单三', symbols: [] }] },
+    ],
+  });
+  const sorted = sortAllGroups(list, ['a2', 'b1', 'a1', 'gone']);
+  assert.deepEqual(sorted.allOrder, ['a2', 'b1', 'a1']);
+  assert.deepEqual(sorted.tabs[1].groups.map((group) => group.id), ['a1', 'a2'], 'the tab itself is untouched');
+  assert.deepEqual(
+    orderedGroups(sorted).map(({ group }) => group.id),
+    ['a2', 'b1', 'a1'],
+    'the all view follows its own order',
+  );
+  assert.deepEqual(
+    orderedGroups({ ...sorted, allOrder: [] }).map(({ group }) => group.id),
+    ['a1', 'a2', 'b1'],
+    'a group without a saved place falls back to its tab order',
+  );
+  const inTab = sortGroups(sorted, 'a', ['a2', 'a1']);
+  assert.deepEqual(inTab.allOrder, ['a2', 'b1', 'a1'], 'sorting a tab does not move the all view');
+  assert.deepEqual(inTab.tabs[1].groups.map((group) => group.id), ['a2', 'a1']);
+  assert.deepEqual(normalizeList({ ...sorted, allOrder: ['a2', 'gone', 'a2'] }).allOrder, ['a2'], 'unknown ids are dropped');
 });
 
 test('the tabs are put in the saved order, with the all tab still first', () => {

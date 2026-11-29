@@ -35,6 +35,48 @@ export function readableOn(background) {
   return light > 0.55 ? '#12161d' : '#ffffff';
 }
 
+// #rrggbb to hue (0-360), saturation (0-100) and lightness (0-100). The colour picker keeps its three
+// sliders in this form, because a slider is easier to move than a pair of hex digits.
+export function hexToHsl(hex) {
+  if (!isHex(hex)) return { h: 0, s: 0, l: 0 };
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+  const high = Math.max(r, g, b);
+  const low = Math.min(r, g, b);
+  const l = (high + low) / 2;
+  const delta = high - low;
+  if (delta === 0) return { h: 0, s: 0, l: Math.round(l * 100) };
+  const s = l > 0.5 ? delta / (2 - high - low) : delta / (high + low);
+  let h;
+  if (high === r) h = (g - b) / delta + (g < b ? 6 : 0);
+  else if (high === g) h = (b - r) / delta + 2;
+  else h = (r - g) / delta + 4;
+  return { h: Math.round(h * 60), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+// The other direction: a colour from the three values of the picker.
+export function hslToHex(h, s, l) {
+  const hue = (((h % 360) + 360) % 360) / 360;
+  const saturation = Math.min(100, Math.max(0, s)) / 100;
+  const lightness = Math.min(100, Math.max(0, l)) / 100;
+  if (saturation === 0) {
+    const grey = Math.round(lightness * 255);
+    return `#${[grey, grey, grey].map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+  }
+  const q = lightness < 0.5 ? lightness * (1 + saturation) : lightness + saturation - lightness * saturation;
+  const p = 2 * lightness - q;
+  const channel = (position) => {
+    let value = position;
+    if (value < 0) value += 1;
+    if (value > 1) value -= 1;
+    if (value < 1 / 6) return p + (q - p) * 6 * value;
+    if (value < 1 / 2) return q;
+    if (value < 2 / 3) return p + (q - p) * (2 / 3 - value) * 6;
+    return p;
+  };
+  const values = [hue + 1 / 3, hue, hue - 1 / 3].map((position) => Math.round(channel(position) * 255));
+  return `#${values.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
+}
+
 // The palette that a stored theme adds up to. auto means "no colour of our own"; custom means "the
 // colours of the user, mixed here".
 export function paletteOf(theme) {

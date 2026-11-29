@@ -32,7 +32,7 @@ test('the manifest is a version 3 side panel of this version', () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, '__MSG_extName__');
   assert.equal(manifest.description, '__MSG_extDescription__');
-  assert.equal(manifest.version, '0.1.1');
+  assert.equal(manifest.version, '0.1.2');
   assert.equal(manifest.default_locale, 'en');
   assert.equal(manifest.side_panel.default_path, 'panel/index.html');
   assert.equal(manifest.background.type, 'module');
@@ -157,6 +157,33 @@ test('the bottom message closes, and About names the version, the address and th
   assert.match(js, /menuItem\(text\('about'\), aboutDialog\)/);
   assert.match(js, /text\('sourceNote'\)/);
   assert.match(js, /\$\('message-close'\)\.addEventListener\('click'/);
+});
+
+test('the groups of every tab can be sorted from the action row', async () => {
+  const html = await read(join(extension, 'panel', 'index.html'));
+  assert.match(html, /id="add-map"[\s\S]*id="sort-groups"/);
+  const js = await read(join(extension, 'panel', 'panel.js'));
+  assert.match(js, /function groupSortDialog\(/);
+  assert.match(js, /sortGroups\(state\.list, tab\.id, ids\)/);
+  assert.match(js, /sortAllGroups\(state\.list, ids\)/);
+  assert.match(js, /orderedGroups\(state\.list\)/);
+  assert.doesNotMatch(js, /\$\('sort-groups'\)\.hidden/, 'the sort button is shown in the all tab as well');
+});
+
+test('the colour dialog holds a picker with a decision, and a rise colour', async () => {
+  const js = await read(join(extension, 'panel', 'panel.js'));
+  assert.match(js, /function openColorPicker\(/);
+  assert.match(js, /function colorsDialog\(/);
+  assert.match(js, /trendDraft/);
+  assert.match(js, /text\('trendColours'\)/);
+  assert.match(js, /text\('colourPick'\)/);
+  assert.match(js, /text\('confirm'\)/);
+  assert.match(js, /root\.dataset\.trend/);
+  const css = await read(join(extension, 'panel/panel.css'));
+  assert.match(css, /:root\[data-trend='red'\]/);
+  assert.match(css, /:root\[data-trend='green'\]/);
+  assert.match(css, /\.group-header:hover \.group-name/);
+  assert.match(css, /\.picker-preview/);
 });
 
 test('the tabs can be sorted, and a message closes itself', async () => {

@@ -13,7 +13,7 @@ import { grantConsent, LOCAL, modeOf, TV, usesPage } from '../core/mode.js';
 import { pasteToTabs } from '../core/paste.js';
 import { changeOf, extendedOf, priceText, pricesOf } from '../core/pricebook.js';
 import { decimalsOf, marketOf, needsExchange, readSymbol, tickerOf } from '../core/symbol.js';
-import { paletteVars, PRESETS, presetName } from '../core/theme.js';
+import { hexToHsl, hslToHex, isHex, paletteVars, PRESETS, presetName } from '../core/theme.js';
 import { isSignedOut, parseSearch, watchlistsToTabs } from '../core/tv.js';
 import {
   ALL_TAB,
@@ -26,8 +26,11 @@ import {
   newGroup,
   newTab,
   normalizeList,
+  orderedGroups,
   readList,
   saveSettings,
+  sortAllGroups,
+  sortGroups,
   sortTabs,
   toFile,
   writeList,
@@ -243,6 +246,7 @@ function confirmValue({ title, body, options }) {
 // ── the colours ──
 function applyTheme() {
   const root = document.documentElement;
+  root.dataset.trend = state.settings?.trend === 'red' ? 'red' : 'green';
   const theme = state.settings?.theme;
   for (const name of ['--paper', '--card', '--ink', '--soft', '--line', '--accent', '--accent-ink']) root.style.removeProperty(name);
   if (!theme || theme.preset === 'auto') {
@@ -377,11 +381,10 @@ function paintGroups() {
     groupsBox.replaceChildren();
     return;
   }
-  // The all tab is every group of the list; another tab is its own groups only.
-  const shown = tab.id === ALL_TAB
-    ? state.list.tabs.flatMap((owner) => owner.groups.map((group) => ({ owner, group })))
-    : tab.groups.map((group) => ({ owner: tab, group }));
-  const parts = shown.flatMap(({ owner, group }) => paintGroup(owner, group));
+  // The all tab is every group of the list, in the order saved for that view; another tab is its own
+  // groups only.
+  const shown = tab.id === ALL_TAB ? orderedGroups(state.list) : tab.groups.map((group) => ({ tab, group }));
+  const parts = shown.flatMap(({ tab: owner, group }) => paintGroup(owner, group));
   if (parts.length === 0) {
     parts.push(node('p', { class: 'group-empty' }, text('emptyGroup')));
   }
@@ -931,21 +934,21 @@ function removeTab(tab) {
   });
 }
 
-// The order of the custom tabs. A long press lifts a row, a drag moves it, and Save puts the list in
-// the order that is on the screen; All is not in the dialog because it is always first.
-function tabSortDialog() {
-  const tabs = state.list.tabs.filter((tab) => tab.id !== ALL_TAB);
+// The one dialog that puts a list of rows in an order. A long press lifts a row, a drag moves it, and
+// Save hands the ids back in the order that is on the screen.
+function orderDialog({ title, hint, empty, items, onSave }) {
   const list = node('div', { class: 'sort-list', role: 'list' });
   // A long press is also the gesture that opens the browser's own menu; here it lifts a row.
   list.addEventListener('contextmenu', (event) => event.preventDefault());
   let drag = null;
 
-  const rowFor = (tab) => {
+  const rowFor = (item) => {
     const row = node(
       'div',
-      { class: 'sort-item', role: 'listitem', dataset: { id: tab.id } },
+      { class: 'sort-item', role: 'listitem', dataset: { id: item.id } },
       node('span', { class: 'sort-handle', 'aria-hidden': 'true' }, '⋮⋮'),
-      node('span', { class: 'sort-name' }, tab.name),
+      node('span', { class: 'sort-name' }, item.name),
+      item.meta ? node('span', { class: 'sort-meta' }, item.meta) : null,
     );
     row.addEventListener('pointerdown', (event) => {
       if (event.button !== 0) return;
@@ -992,30 +995,69 @@ function tabSortDialog() {
     return row;
   };
 
-  if (tabs.length === 0) {
-    list.append(node('p', { class: 'sort-empty' }, text('sortEmpty')));
+  if (items.length === 0) {
+    list.append(node('p', { class: 'sort-empty' }, empty));
   } else {
-    for (const tab of tabs) list.append(rowFor(tab));
+    for (const item of items) list.append(rowFor(item));
   }
 
   dialog({
-    title: text('sortTabs'),
-    body: [tabs.length > 1 ? node('p', { class: 'sort-hint' }, text('sortHint')) : null, list],
+    title,
+    body: [items.length > 1 ? node('p', { class: 'sort-hint' }, hint) : null, list],
     actions: [
       { label: text('cancel') },
       {
         label: text('save'),
         tone: 'primary',
         onClick: () => {
-          if (tabs.length === 0) return;
-          const ids = [...list.querySelectorAll('.sort-item')].map((item) => item.dataset.id);
-          state.list = sortTabs(state.list, ids);
-          save();
-          paint();
-          setMessage(text('tabsSorted'));
+          if (items.length === 0) return;
+          onSave([...list.querySelectorAll('.sort-item')].map((item) => item.dataset.id));
         },
       },
     ],
+  });
+}
+
+// The order of the custom tabs. All is not in the dialog because it is always first.
+function tabSortDialog() {
+  orderDialog({
+    title: text('sortTabs'),
+    hint: text('sortHint'),
+    empty: text('sortEmpty'),
+    items: state.list.tabs.filter((tab) => tab.id !== ALL_TAB).map((tab) => ({ id: tab.id, name: tab.name })),
+    onSave: (ids) => {
+      state.list = sortTabs(state.list, ids);
+      save();
+      paint();
+      setMessage(text('tabsSorted'));
+    },
+  });
+}
+
+// The order of the groups in the tab that is shown. In the all tab the order belongs to that view: the
+// groups keep their place inside their own tabs, and each tab keeps its own order.
+function groupSortDialog() {
+  const tab = activeTab();
+  if (!tab) return;
+  const all = tab.id === ALL_TAB;
+  const rows = all ? orderedGroups(state.list) : tab.groups.map((group) => ({ tab, group }));
+  orderDialog({
+    title: text('sortGroups'),
+    hint: all ? text('sortAllGroupHint') : text('sortGroupHint'),
+    empty: text('sortGroupEmpty'),
+    items: rows.map(({ tab: owner, group }) => ({
+      id: group.id,
+      name: group.name,
+      meta: all
+        ? `${owner.name} · ${text('groupCount', { count: group.symbols.length })}`
+        : text('groupCount', { count: group.symbols.length }),
+    })),
+    onSave: (ids) => {
+      state.list = all ? sortAllGroups(state.list, ids) : sortGroups(state.list, tab.id, ids);
+      save();
+      paint();
+      setMessage(text('groupsSorted'));
+    },
   });
 }
 
@@ -1558,24 +1600,110 @@ function pasteDialog() {
 }
 
 // ── colours, columns ──
+const COLOUR_FALLBACK = { background: '#15121f', text: '#ece9f6', accent: '#8b5cf6' };
+
+// The colour box of the panel: three sliders and a hex value, with a decision at the end. The colour
+// of the browser would answer at once and cover the dialog that opened it, so this one waits for OK.
+function openColorPicker(initial, onPick) {
+  const start = isHex(initial) ? initial.toLowerCase() : COLOUR_FALLBACK.accent;
+  const hsl = hexToHsl(start);
+  let colour = start;
+  const preview = node('div', { class: 'picker-preview', style: { background: colour } });
+  const hex = node('input', { type: 'text', class: 'picker-hex', value: colour, autocomplete: 'off', spellcheck: 'false' });
+  const setColour = (value, syncHex = true) => {
+    colour = value;
+    preview.style.background = value;
+    if (syncHex) hex.value = value;
+  };
+  const row = (key, max, value, onChange) => {
+    const input = node('input', { type: 'range', min: '0', max: String(max), value: String(value) });
+    input.addEventListener('input', () => onChange(Number(input.value)));
+    return { input, element: node('label', { class: 'picker-row' }, text(key), input) };
+  };
+  const hue = row('hue', 360, hsl.h, (value) => {
+    hsl.h = value;
+    setColour(hslToHex(hsl.h, hsl.s, hsl.l));
+  });
+  const sat = row('saturation', 100, hsl.s, (value) => {
+    hsl.s = value;
+    setColour(hslToHex(hsl.h, hsl.s, hsl.l));
+  });
+  const light = row('lightness', 100, hsl.l, (value) => {
+    hsl.l = value;
+    setColour(hslToHex(hsl.h, hsl.s, hsl.l));
+  });
+  const applyHex = () => {
+    const value = hex.value.trim().toLowerCase();
+    if (!isHex(value)) {
+      hex.value = colour;
+      return;
+    }
+    const next = hexToHsl(value);
+    hsl.h = next.h;
+    hsl.s = next.s;
+    hsl.l = next.l;
+    hue.input.value = String(next.h);
+    sat.input.value = String(next.s);
+    light.input.value = String(next.l);
+    setColour(value, false);
+  };
+  hex.addEventListener('change', applyHex);
+  hex.addEventListener('keydown', (event) => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    applyHex();
+  });
+  dialog({
+    title: text('colourPick'),
+    body: node(
+      'div',
+      { class: 'picker' },
+      preview,
+      hue.element,
+      sat.element,
+      light.element,
+      node('label', { class: 'picker-hexline' }, text('colourHex'), hex),
+    ),
+    actions: [
+      { label: text('cancel') },
+      { label: text('confirm'), tone: 'primary', onClick: () => onPick(colour) },
+    ],
+  });
+}
+
 function colorsDialog() {
   const draft = { ...state.settings.theme };
+  let trendDraft = state.settings.trend === 'red' ? 'red' : 'green';
   const preview = () => {
     const saved = state.settings;
-    state.settings = { ...saved, theme: draft };
+    state.settings = { ...saved, theme: draft, trend: trendDraft };
     applyTheme();
     state.settings = saved;
   };
-  const bg = node('input', { type: 'color', value: draft.background ?? '#15121f' });
-  const ink = node('input', { type: 'color', value: draft.text ?? '#ece9f6' });
-  const accent = node('input', { type: 'color', value: draft.accent ?? '#8b5cf6' });
-  for (const [input, key] of [[bg, 'background'], [ink, 'text'], [accent, 'accent']]) {
-    input.addEventListener('input', () => {
-      draft[key] = input.value;
-      draft.preset = 'custom';
-      preview();
+  const fields = {};
+  const colourField = (label, key) => {
+    const sample = node('span', { class: 'colour-sample' });
+    const code = node('span', { class: 'colour-code' });
+    const button = node('button', { type: 'button', class: 'colour-button' }, sample, code);
+    const paint = () => {
+      const value = draft[key] ?? COLOUR_FALLBACK[key];
+      sample.style.background = value;
+      code.textContent = value;
+      button.setAttribute('aria-label', `${label} ${value}`);
+    };
+    button.addEventListener('click', () => {
+      openColorPicker(draft[key] ?? COLOUR_FALLBACK[key], (value) => {
+        draft[key] = value;
+        draft.preset = 'custom';
+        paint();
+        preview();
+        for (const each of swatches.children) each.setAttribute('aria-pressed', String(each.dataset.preset === draft.preset));
+      });
     });
-  }
+    paint();
+    fields[key] = paint;
+    return node('label', { class: 'colour-line' }, node('span', {}, label), button);
+  };
   const swatches = node(
     'div',
     { class: 'theme-grid' },
@@ -1592,10 +1720,8 @@ function colorsDialog() {
               draft.background = preset.bg;
               draft.text = preset.text;
               draft.accent = preset.accent;
-              bg.value = preset.bg;
-              ink.value = preset.text;
-              accent.value = preset.accent;
             }
+            for (const paint of Object.values(fields)) paint();
             preview();
             for (const each of swatches.children) each.setAttribute('aria-pressed', String(each.dataset.preset === draft.preset));
           },
@@ -1606,12 +1732,39 @@ function colorsDialog() {
       ),
     ),
   );
+  const trendOptions = node('div', { class: 'trend-options' });
+  const paintTrend = () => {
+    for (const each of trendOptions.children) {
+      const chosen = each.dataset.trend === trendDraft;
+      each.classList.toggle('primary', chosen);
+      each.setAttribute('aria-pressed', String(chosen));
+    }
+  };
+  for (const [value, key] of [['red', 'riseRed'], ['green', 'riseGreen']]) {
+    trendOptions.append(
+      node(
+        'button',
+        {
+          type: 'button',
+          class: 'option',
+          dataset: { trend: value },
+          onclick: () => {
+            trendDraft = value;
+            preview();
+            paintTrend();
+          },
+        },
+        text(key),
+      ),
+    );
+  }
+  paintTrend();
   const reset = () => {
     draft.preset = 'auto';
     draft.background = null;
     draft.text = null;
     draft.accent = null;
-    state.settings.theme = { ...draft };
+    state.settings = { ...state.settings, theme: { ...draft } };
     saveSettingsNow();
     applyTheme();
     setMessage(text('themeSaved'));
@@ -1619,14 +1772,26 @@ function colorsDialog() {
   dialog({
     title: text('themeTitle'),
     body: [
-      node('p', { class: 'dialog-body' }, text('themeNote')),
-      swatches,
       node(
         'div',
-        { class: 'colour-fields' },
-        node('label', {}, text('themeBackground'), bg),
-        node('label', {}, text('themeText'), ink),
-        node('label', {}, text('themeAccent'), accent),
+        { class: 'colour-section' },
+        node('h3', { class: 'section-title' }, text('trendColours')),
+        node('p', { class: 'section-note' }, text('trendNote')),
+        trendOptions,
+      ),
+      node(
+        'div',
+        { class: 'colour-section' },
+        node('h3', { class: 'section-title' }, text('panelColours')),
+        node('p', { class: 'section-note' }, text('themeNote')),
+        swatches,
+        node(
+          'div',
+          { class: 'colour-fields' },
+          colourField(text('themeBackground'), 'background'),
+          colourField(text('themeText'), 'text'),
+          colourField(text('themeAccent'), 'accent'),
+        ),
       ),
     ],
     onDismiss: () => applyTheme(),
@@ -1640,7 +1805,7 @@ function colorsDialog() {
         label: text('save'),
         tone: 'primary',
         onClick: () => {
-          state.settings.theme = draft;
+          state.settings = { ...state.settings, theme: draft, trend: trendDraft };
           saveSettingsNow();
           applyTheme();
           setMessage(text('themeSaved'));
@@ -1834,6 +1999,7 @@ document.addEventListener('keydown', (event) => {
 $('add-group').addEventListener('click', addGroup);
 $('add-symbol').addEventListener('click', () => openSearch(groupForAdding().id));
 $('add-map').addEventListener('click', mappingDialog);
+$('sort-groups').addEventListener('click', groupSortDialog);
 $('columns-button').addEventListener('click', columnsDialog);
 $('message-close').addEventListener('click', () => setMessage(''));
 window.addEventListener('resize', stackGroupHeaders);
