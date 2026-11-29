@@ -102,4 +102,4 @@ test/        Node 内置测试
 
 Copyright (C) 2026 freakojc
 
-本项目以 **GNU General Public License v3.0** 发布，全文见 [LICENSE](LICENSE)。选择 GPL-3.0 是为了让项目永久保持开源：任何人都可以阅读、修改和分发代码，但分发修改版时必须继续以 GPL-3.0 公开源代码并附带许可证。GPL 不要求仅在本机或网络服务中使用时公开源代码；它约束的是分发行为。数据和商标声明见 [NOTICE](NOTICE)。
+本项目以 **MIT License** 发布，全文见 [LICENSE](LICENSE)。任何人都可以自由使用、修改、分发和商业使用，只需保留版权与许可声明。MIT 是宽松许可证，不要求修改版继续开源。数据和商标声明见 [NOTICE](NOTICE)。

@@ -2,6 +2,7 @@
   "name": "selfhostmultilist",
   "private": true,
   "version": "0.1.2",
+  "license": "MIT",
   "type": "module",
   "description": "A self-hosted TradingView side panel watchlist: unlimited groups, public price sources, nothing leaves this browser.",
   "scripts": {
