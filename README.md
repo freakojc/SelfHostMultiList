@@ -4,6 +4,10 @@
 
 ![icon](art/icon.svg)
 
+<img width="294" height="655" alt="SelfHostMultiList-1" src="https://github.com/user-attachments/assets/8d13298a-ae13-444e-8d08-0ffa3459a60e" /> <img width="292" height="655" alt="SelfHostMultiList-2" src="https://github.com/user-attachments/assets/d2dfa52a-2971-4aba-95e5-a28b19d67465" />  <img width="293" height="651" alt="SelfHostMultiList-3" src="https://github.com/user-attachments/assets/b6e67c91-aec4-4a53-a066-f45565883aba" />
+
+
+
 > **关于本项目的生成方式**：SelfHostMultiList 完全由 AI 生成。代码、界面文案、图标、测试与打包脚本都由 AI 编写，项目维护者负责提出需求、审查与发布。使用前请自行审阅代码；作者不对行情准确性或使用后果作任何担保。
 
 ## 功能
