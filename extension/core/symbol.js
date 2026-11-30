@@ -116,10 +116,12 @@ export const COMMODITY_FUTURES = Object.freeze({
   HEATINGOIL: 'HO=F',
   GASOLINE: 'RB=F',
   RBOBGASOLINE: 'RB=F',
+  LUMBER: 'LBR=F',
   // A continuous contract whose Yahoo code is not the exchange ticker.
   'BRN1!': 'BZ=F',
   'UKOIL1!': 'BZ=F',
   'WTI1!': 'CL=F',
+  'LBR1!': 'LBR=F',
 });
 
 const COMMODITY_EXCHANGES = new Set([
@@ -183,6 +185,7 @@ const COMMODITY_ANYWHERE = new Set([
   'GASOLINE',
   'RBOBGASOLINE',
   'ALUMINUM',
+  'LUMBER',
 ]);
 
 // The Yahoo code of a commodity, or null when the code is not one of the aliases above.

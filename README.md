@@ -81,6 +81,7 @@
 | `CORN`、`WHEAT`、`SOYBEAN` | `ZC=F`、`ZW=F`、`ZS=F` |
 | `SUGAR`、`COFFEE`、`COCOA`、`COTTON` | `SB=F`、`KC=F`、`CC=F`、`CT=F` |
 | `HEATINGOIL`、`GASOLINE`、`RBOBGASOLINE` | `HO=F`、`RB=F` |
+| `LUMBER` | `LBR=F`（木材） |
 | `LIVECATTLE`、`LEANHOGS`、`FEEDERCATTLE` | `LE=F`、`HE=F`、`GF=F` |
 
 `USOIL` 对应 WTI 原油，最规范的映射目标是 `NYMEX:CL1!`；直接保留 `TVC:USOIL`、`CAPITALCOM:USOIL` 或 `OANDA:USOIL` 也会自动取 `CL=F`。`NASDAQ:XAG` 的 PHLX 白银指数在 Yahoo 的 `^XAG` 已下市，因此改取 COMEX 白银 `SI=F`；`NASDAQ:XAU` 仍取 `^XAU`。
