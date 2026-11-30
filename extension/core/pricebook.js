@@ -53,14 +53,16 @@ const chunks = (list, size) => {
 
 // The code that Yahoo knows a symbol by. A currency pair is written with =X, a future with =F, and an
 // index with a caret, which is not the code that a TradingView page uses.
-const INDEX_YAHOO = { SPX: '^GSPC', NDX: '^NDX', DJI: '^DJI', VIX: '^VIX', RUT: '^RUT' };
+const INDEX_YAHOO = { SPX: '^GSPC', NDX: '^NDX', DJI: '^DJI', VIX: '^VIX', RUT: '^RUT', XAU: '^XAU', XAG: '^XAG', SOX: '^SOX' };
 
 const yahooKeyOf = (symbol) => {
   const market = marketOf(symbol);
   const ticker = tickerOf(symbol);
   if (market === 'fx') return `${ticker}=X`;
   if (market === 'future') return ticker.endsWith('!') ? `${ticker.slice(0, -1)}=F` : ticker;
-  if (market === 'index') return INDEX_YAHOO[ticker] ?? (ticker.startsWith('^') ? ticker : `^${ticker}`);
+  // A NASDAQ index such as NASDAQ:XAU is an index on Yahoo, with a caret before its code.
+  if (INDEX_YAHOO[ticker]) return INDEX_YAHOO[ticker];
+  if (market === 'index') return ticker.startsWith('^') ? ticker : `^${ticker}`;
   return yahooTicker(symbol);
 };
 
@@ -365,7 +367,22 @@ const readers = {
     const jobs = [...wanted.entries()].map(([key, { ticker, perp, first }]) => {
       const order = [first, ...CRYPTO_SOURCES.filter((source) => source !== first)];
       return (async () => {
-        for (const source of order) {
+        // The exchange of the code first, with Gate beside it: some pairs are absent from the named
+        // exchange, or are refused there by the network, and waiting for every source in turn would
+        // leave the row blank for half a minute. Gate is the broadest fallback, so it starts at once;
+        // the named exchange still wins when it answers inside a short grace.
+        const primary = cryptoQuote(first, ticker, perp);
+        const gate = first === 'GATE' ? Promise.resolve(null) : cryptoQuote('GATE', ticker, perp);
+        let timer = null;
+        const grace = new Promise((resolve) => {
+          timer = setTimeout(() => resolve(null), 1500);
+        });
+        const early = await Promise.race([primary, grace]);
+        clearTimeout(timer);
+        if (early) return [key, ticker, early];
+        const fallback = await gate;
+        if (fallback) return [key, ticker, fallback];
+        for (const source of order.filter((name) => name !== 'GATE')) {
           const quote = await cryptoQuote(source, ticker, perp);
           if (quote) return [key, ticker, quote];
         }
@@ -468,7 +485,7 @@ function eastmoneyKey(symbol) {
 // came after the window would be shown as an extended one otherwise.
 export async function extendedOf(symbols) {
   const found = new Map();
-  const tickers = symbols.filter((symbol) => marketOf(symbol) === 'us').map((symbol) => [symbol, yahooTicker(symbol)]);
+  const tickers = symbols.filter((symbol) => marketOf(symbol) === 'us').map((symbol) => [symbol, yahooKeyOf(symbol)]);
   for (const [symbol, ticker] of tickers) {
     try {
       const query = new URLSearchParams({ range: '1d', interval: '60m', includePrePost: 'true' });

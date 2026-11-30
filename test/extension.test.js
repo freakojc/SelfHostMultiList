@@ -32,7 +32,7 @@ test('the manifest is a version 3 side panel of this version', () => {
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.name, '__MSG_extName__');
   assert.equal(manifest.description, '__MSG_extDescription__');
-  assert.equal(manifest.version, '0.1.2');
+  assert.equal(manifest.version, '0.1.3');
   assert.equal(manifest.default_locale, 'en');
   assert.equal(manifest.side_panel.default_path, 'panel/index.html');
   assert.equal(manifest.background.type, 'module');
@@ -168,6 +168,21 @@ test('the groups of every tab can be sorted from the action row', async () => {
   assert.match(js, /sortAllGroups\(state\.list, ids\)/);
   assert.match(js, /orderedGroups\(state\.list\)/);
   assert.doesNotMatch(js, /\$\('sort-groups'\)\.hidden/, 'the sort button is shown in the all tab as well');
+});
+
+test('the group folds by its name, the search bar is hidden, and the card can show the name first', async () => {
+  const js = await read(join(extension, 'panel', 'panel.js'));
+  assert.match(js, /class: 'group-name-button'/);
+  assert.match(js, /onclick: \(\) => toggleGroup\(group\)/);
+  assert.match(js, /state\.settings\.primary === 'name'/);
+  assert.match(js, /menuItem\(text\('primaryCode'\)/);
+  assert.match(js, /menuItem\(text\('primaryName'\)/);
+  assert.match(js, /function openColorPicker[\s\S]*EyeDropper/);
+  const css = await read(join(extension, 'panel', 'panel.css'));
+  assert.match(css, /\.search-results\s*\{[^}]*scrollbar-width: none/s);
+  assert.match(css, /\.search-results::-webkit-scrollbar\s*\{[^}]*display: none/s);
+  assert.match(css, /\.group-name-button/);
+  assert.match(css, /\.picker-dropper/);
 });
 
 test('the colour dialog holds a picker with a decision, and a rise colour', async () => {

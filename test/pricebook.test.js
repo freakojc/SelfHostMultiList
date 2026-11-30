@@ -221,8 +221,41 @@ test('the chart endpoint answers when the spark endpoint is refused', async () =
   }
 });
 
-test('a coin falls back to Gate when Binance does not answer', async () => {
-  const asked = [];
+test('a NASDAQ index code is asked of Yahoo with a caret', async () => {
+  const stub = stubFetch((url) => {
+    if (url.includes('v8/finance/spark')) {
+      return { json: { spark: { result: [{ symbol: '^XAU', response: [{ meta: { regularMarketPrice: 201.5, chartPreviousClose: 200 } }] }] } } };
+    }
+    return { status: 404 };
+  });
+  try {
+    const { prices } = await pricesOf(['NASDAQ:XAU']);
+    assert.equal(prices.get('NASDAQ:XAU').last, 201.5);
+    assert.ok(stub.asked.some((one) => decodeURIComponent(one.url).includes('symbols=^XAU')), stub.asked.map((one) => one.url).join(' | '));
+  } finally {
+    stub.restore();
+  }
+});
+
+test('a gold perpetual asks its own exchange, then Gate beside it', async () => {
+  const stub = stubFetch((url) => {
+    if (url.includes('binance')) return { status: 451 };
+    if (url.startsWith('https://api.gateio.ws/api/v4/futures/usdt/tickers')) {
+      return { json: [{ contract: 'XAU_USDT', last: '3644.6', change_percentage: '-1' }] };
+    }
+    return { status: 404 };
+  });
+  try {
+    const { prices } = await pricesOf(['BINANCE:XAUUSDT.P']);
+    assert.equal(prices.get('BINANCE:XAUUSDT.P').last, 3644.6);
+    assert.ok(stub.asked.some((one) => one.url.startsWith('https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=XAUUSDT')));
+    assert.ok(stub.asked.some((one) => one.url.startsWith('https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=XAU_USDT')));
+  } finally {
+    stub.restore();
+  }
+});
+
+test('a coin falls back to Gate when Binance does not answer', async () => {  const asked = [];
   const stub = stubFetch((url) => {
     asked.push(String(url));
     if (url.includes('binance')) return { status: 451 };

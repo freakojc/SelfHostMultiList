@@ -335,6 +335,13 @@ button {
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--card);
+  /* The result list is moved by the wheel; a scrollbar of the browser would not follow the theme. */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.search-results::-webkit-scrollbar {
+  display: none;
 }
 
 .search-results:empty {
@@ -477,27 +484,37 @@ button {
   overflow: hidden;
 }
 
-.group-toggle {
+.group-title {
   display: flex;
   align-items: center;
   gap: 6px;
   flex: 1;
   min-width: 0;
-  border: 0;
-  background: none;
   padding: 2px 2px;
-  text-align: left;
 }
 
-.group-toggle .chevron {
+.group-title .chevron {
   display: inline-block;
   width: 12px;
   color: var(--soft);
   transition: transform 0.12s ease;
 }
 
-.group-toggle[aria-expanded='false'] .chevron {
+.group-header.collapsed .chevron {
   transform: rotate(-90deg);
+}
+
+.group-name-button {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .group-name {
@@ -1083,6 +1100,21 @@ dialog::backdrop {
   margin-bottom: 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
+}
+
+.picker-dropper {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 11px;
+}
+
+.picker-dropper:hover {
+  border-color: var(--accent);
 }
 
 .picker-row {

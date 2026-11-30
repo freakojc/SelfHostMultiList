@@ -404,15 +404,14 @@ function stackGroupHeaders() {
   }
 }
 
-// A header that the list has scrolled past is pinned; clicking it goes back to its group rather than
-// folding it, so the pinned column is also a way to move through a long list.
-function onGroupHeader(group, header) {
+// A header that the list has scrolled past stays pinned; clicking the empty part of it goes back to
+// its group. The name itself folds the group, so a reader can always open or close it.
+function jumpToGroup(header) {
   const stickTop = Number.parseFloat(header.style.top) || 0;
-  const pinned = groupsBox.scrollTop > header.offsetTop - stickTop + 0.5;
-  if (pinned) {
-    groupsBox.scrollTo({ top: Math.max(0, header.offsetTop - stickTop), behavior: 'smooth' });
-    return;
-  }
+  groupsBox.scrollTo({ top: Math.max(0, header.offsetTop - stickTop), behavior: 'smooth' });
+}
+
+function toggleGroup(group) {
   group.collapsed = !group.collapsed;
   save();
   paint();
@@ -424,17 +423,22 @@ function paintGroup(tab, group) {
     class: `group-header${group.collapsed ? ' collapsed' : ''}`,
     dataset: { group: group.id },
   });
+  const name = node(
+    'button',
+    {
+      type: 'button',
+      class: 'group-name-button',
+      'aria-expanded': String(!group.collapsed),
+      onclick: () => toggleGroup(group),
+    },
+    node('span', { class: 'group-name' }, group.name),
+  );
   header.append(
     node(
-      'button',
-      {
-        'aria-expanded': String(!group.collapsed),
-        class: 'group-toggle',
-        type: 'button',
-        onclick: () => onGroupHeader(group, header),
-      },
+      'div',
+      { class: 'group-title' },
       node('span', { class: 'chevron' }, '▾'),
-      node('span', { class: 'group-name', ondblclick: (event) => { event.stopPropagation(); renameGroup(group); } }, group.name),
+      name,
       node('span', { class: 'group-count' }, text('groupCount', { count: group.symbols.length })),
     ),
     node(
@@ -445,6 +449,11 @@ function paintGroup(tab, group) {
       node('button', { type: 'button', class: 'group-button', title: text('remove'), 'aria-label': text('remove'), onclick: () => removeGroup(group) }, '🗑'),
     ),
   );
+  header.addEventListener('click', (event) => {
+    if (event.target.closest('.group-title') || event.target.closest('.group-actions')) return;
+    const stickTop = Number.parseFloat(header.style.top) || 0;
+    if (groupsBox.scrollTop > header.offsetTop - stickTop + 0.5) jumpToGroup(header);
+  });
   const body = group.collapsed
     ? null
     : node(
@@ -520,8 +529,10 @@ function paintRow(group, symbol) {
     node(
       'span',
       { class: 'symbol' },
-      node('span', { class: 'ticker' }, ticker),
-      node('span', { class: 'name' }, label),
+      // The first line keeps the style of the code, the second the style of the name: "show name"
+      // swaps the two, without giving either its own new look.
+      node('span', { class: 'ticker' }, state.settings.primary === 'name' && label ? label : ticker),
+      node('span', { class: 'name' }, state.settings.primary === 'name' && label ? ticker : label),
     ),
     ...cells,
     node(
@@ -1615,6 +1626,16 @@ function openColorPicker(initial, onPick) {
     preview.style.background = value;
     if (syncHex) hex.value = value;
   };
+  const usePicked = (value) => {
+    const next = hexToHsl(value);
+    hsl.h = next.h;
+    hsl.s = next.s;
+    hsl.l = next.l;
+    hue.input.value = String(next.h);
+    sat.input.value = String(next.s);
+    light.input.value = String(next.l);
+    setColour(value);
+  };
   const row = (key, max, value, onChange) => {
     const input = node('input', { type: 'range', min: '0', max: String(max), value: String(value) });
     input.addEventListener('input', () => onChange(Number(input.value)));
@@ -1638,14 +1659,7 @@ function openColorPicker(initial, onPick) {
       hex.value = colour;
       return;
     }
-    const next = hexToHsl(value);
-    hsl.h = next.h;
-    hsl.s = next.s;
-    hsl.l = next.l;
-    hue.input.value = String(next.h);
-    sat.input.value = String(next.s);
-    light.input.value = String(next.l);
-    setColour(value, false);
+    usePicked(value);
   };
   hex.addEventListener('change', applyHex);
   hex.addEventListener('keydown', (event) => {
@@ -1653,12 +1667,24 @@ function openColorPicker(initial, onPick) {
     event.preventDefault();
     applyHex();
   });
+  const dropper = node('button', { type: 'button', class: 'picker-dropper' }, text('eyedropper'));
+  dropper.addEventListener('click', async () => {
+    if (typeof EyeDropper !== 'function') return;
+    try {
+      const picked = await new EyeDropper().open();
+      if (picked?.sRGBHex && isHex(picked.sRGBHex)) usePicked(picked.sRGBHex.toLowerCase());
+    } catch {
+      // The reader closed the screen picker; the colour they had is kept.
+    }
+  });
+  if (typeof EyeDropper !== 'function') dropper.hidden = true;
   dialog({
     title: text('colourPick'),
     body: node(
       'div',
       { class: 'picker' },
       preview,
+      dropper,
       hue.element,
       sat.element,
       light.element,
@@ -1872,6 +1898,9 @@ function renderMenu() {
     menuItem(text('colors'), colorsDialog),
     menuItem(text('mode'), modeDialog),
     node('div', { class: 'menu-separator' }),
+    menuItem(text('primaryCode'), () => setPrimary('code'), { tick: state.settings.primary !== 'name' }),
+    menuItem(text('primaryName'), () => setPrimary('name'), { tick: state.settings.primary === 'name' }),
+    node('div', { class: 'menu-separator' }),
     ...LANGUAGES.map((language) => menuItem(LANGUAGE_NAMES[language], () => switchLanguage(language), { tick: currentLanguage() === language })),
     node('div', { class: 'menu-separator' }),
     menuItem(text('about'), aboutDialog),
@@ -1888,6 +1917,12 @@ function toggleMenu() {
 async function switchLanguage(language) {
   useLanguage(language);
   state.settings = { ...state.settings, language: currentLanguage() };
+  await saveSettingsNow();
+  paint();
+}
+
+async function setPrimary(value) {
+  state.settings = { ...state.settings, primary: value === 'name' ? 'name' : 'code' };
   await saveSettingsNow();
   paint();
 }

@@ -105,6 +105,9 @@ test('settings are read with defaults, and the language is one of the three', ()
   assert.equal(readSettings({ trend: 'red' }).trend, 'red');
   assert.equal(readSettings({ trend: 'green' }).trend, 'green');
   assert.equal(readSettings({ trend: 'nope' }).trend, 'green');
+  assert.equal(readSettings({ primary: 'name' }).primary, 'name');
+  assert.equal(readSettings({ primary: 'code' }).primary, 'code');
+  assert.equal(readSettings({ primary: 'nope' }).primary, 'code');
   assert.deepEqual(readSettings({ other: true }), DEFAULT_SETTINGS, 'a field this panel does not keep is dropped');
 });
 
