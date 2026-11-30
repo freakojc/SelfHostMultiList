@@ -67,25 +67,6 @@
 | 欧股、日股、韩股、指数、外汇、期货 | Yahoo Finance |
 | 加密货币 | 代码中的交易所（Binance、OKX、Bybit、Bitget、Gate.io、KuCoin、MEXC）→ Binance → Gate.io，现货与永续合约 |
 
-商品 CFD 与常见商品代码会先按下面的表对应到 Yahoo 的期货代码，再取行情；映射目标写这些 CFD 代码或直接写期货连续合约都可以：
-
-| TradingView / CFD 代码 | Yahoo 行情 |
-| --- | --- |
-| `USOIL`、`WTI`、`NYMEX:CL1!` | `CL=F`（WTI 原油） |
-| `UKOIL`、`BRENT`、`ICEEUR:BRN1!` | `BZ=F`（布伦特原油） |
-| `TVC:GOLD`、`OANDA:XAUUSD`、`COMEX:GC1!` | `GC=F`（黄金） |
-| `TVC:SILVER`、`OANDA:XAGUSD`、`XAG`、`COMEX:SI1!` | `SI=F`（白银） |
-| `COPPER`、`COMEX:HG1!` | `HG=F`（铜） |
-| `NATGAS`、`NYMEX:NG1!` | `NG=F`（天然气） |
-| `PLATINUM`、`PALLADIUM` | `PL=F`、`PA=F` |
-| `CORN`、`WHEAT`、`SOYBEAN` | `ZC=F`、`ZW=F`、`ZS=F` |
-| `SUGAR`、`COFFEE`、`COCOA`、`COTTON` | `SB=F`、`KC=F`、`CC=F`、`CT=F` |
-| `HEATINGOIL`、`GASOLINE`、`RBOBGASOLINE` | `HO=F`、`RB=F` |
-| `LUMBER` | `LBR=F`（木材） |
-| `LIVECATTLE`、`LEANHOGS`、`FEEDERCATTLE` | `LE=F`、`HE=F`、`GF=F` |
-
-`USOIL` 对应 WTI 原油，最规范的映射目标是 `NYMEX:CL1!`；直接保留 `TVC:USOIL`、`CAPITALCOM:USOIL` 或 `OANDA:USOIL` 也会自动取 `CL=F`。`NASDAQ:XAG` 的 PHLX 白银指数在 Yahoo 的 `^XAG` 已下市，因此改取 COMEX 白银 `SI=F`；`NASDAQ:XAU` 仍取 `^XAU`。
-
 - 无需账号、无需 API key
 - 名称来自东方财富搜索、台湾行情与开放数据、内置币种表；高体验模式下也会用 TradingView 搜索
 - 代码映射的价格由实际标的的市场决定：例如 `NASDAQ:XAU` 这类纳斯达克指数按 Yahoo 的 `^XAU` 查询；`NASDAQ:XAG` 改取 `SI=F`；Binance 上没有或当前地区取不到的黄金合约会改由 Gate 的 `XAU_USDT` 永续合约查询
