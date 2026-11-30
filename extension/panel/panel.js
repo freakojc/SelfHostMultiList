@@ -13,7 +13,7 @@ import { grantConsent, LOCAL, modeOf, TV, usesPage } from '../core/mode.js';
 import { pasteToTabs } from '../core/paste.js';
 import { changeOf, extendedOf, priceText, pricesOf } from '../core/pricebook.js';
 import { decimalsOf, marketOf, needsExchange, readSymbol, tickerOf } from '../core/symbol.js';
-import { hexToHsl, hslToHex, isHex, paletteVars, PRESETS, presetName } from '../core/theme.js';
+import { hexToHsl, hexToHsv, hslToHex, hsvToHex, isHex, paletteVars, PRESETS, presetName, readableOn } from '../core/theme.js';
 import { isSignedOut, parseSearch, watchlistsToTabs } from '../core/tv.js';
 import {
   ALL_TAB,
@@ -1613,18 +1613,38 @@ function pasteDialog() {
 // ── colours, columns ──
 const COLOUR_FALLBACK = { background: '#15121f', text: '#ece9f6', accent: '#8b5cf6' };
 
-// The colour box of the panel: three sliders and a hex value, with a decision at the end. The colour
-// of the browser would answer at once and cover the dialog that opened it, so this one waits for OK.
+// The colour box of the panel: a 2D card, three sliders and a hex value, with a decision at the end.
+// The card is the saturation/brightness square of an image editor: the top left is white, the top right
+// is the pure hue, and the bottom edge is black. A click or a drag inside it chooses a colour, and the
+// preview, the sliders and the hex field follow at once; nothing is applied until OK.
 function openColorPicker(initial, onPick) {
   const start = isHex(initial) ? initial.toLowerCase() : COLOUR_FALLBACK.accent;
   const hsl = hexToHsl(start);
   let colour = start;
   const preview = node('div', { class: 'picker-preview', style: { background: colour } });
+  const card = node('div', {
+    class: 'picker-card',
+    role: 'group',
+    tabindex: '0',
+    'aria-label': text('colourCard'),
+  });
+  const dot = node('span', { class: 'picker-dot' });
+  card.append(dot);
   const hex = node('input', { type: 'text', class: 'picker-hex', value: colour, autocomplete: 'off', spellcheck: 'false' });
+  const paintCard = () => {
+    const hsv = hexToHsv(colour);
+    card.style.background = `linear-gradient(to top, #000, rgba(0, 0, 0, 0)), linear-gradient(to right, #fff, hsl(${hsv.h}, 100%, 50%))`;
+    dot.style.left = `${hsv.s}%`;
+    dot.style.top = `${100 - hsv.v}%`;
+    dot.style.background = colour;
+    dot.style.borderColor = readableOn(colour);
+    card.setAttribute('aria-valuetext', colour);
+  };
   const setColour = (value, syncHex = true) => {
     colour = value;
     preview.style.background = value;
     if (syncHex) hex.value = value;
+    paintCard();
   };
   const usePicked = (value) => {
     const next = hexToHsl(value);
@@ -1667,24 +1687,50 @@ function openColorPicker(initial, onPick) {
     event.preventDefault();
     applyHex();
   });
-  const dropper = node('button', { type: 'button', class: 'picker-dropper' }, text('eyedropper'));
-  dropper.addEventListener('click', async () => {
-    if (typeof EyeDropper !== 'function') return;
+  const pickAt = (event) => {
+    const box = card.getBoundingClientRect();
+    if (!box.width || !box.height) return;
+    const x = Math.min(1, Math.max(0, (event.clientX - box.left) / box.width));
+    const y = Math.min(1, Math.max(0, (event.clientY - box.top) / box.height));
+    const hsv = hexToHsv(colour);
+    usePicked(hsvToHex(hsv.h, x * 100, (1 - y) * 100));
+  };
+  card.addEventListener('pointerdown', (event) => {
+    event.preventDefault();
     try {
-      const picked = await new EyeDropper().open();
-      if (picked?.sRGBHex && isHex(picked.sRGBHex)) usePicked(picked.sRGBHex.toLowerCase());
+      card.setPointerCapture(event.pointerId);
     } catch {
-      // The reader closed the screen picker; the colour they had is kept.
+      // A browser without pointer capture still gets the click; the move is an extra.
+    }
+    pickAt(event);
+  });
+  card.addEventListener('pointermove', (event) => {
+    if (event.buttons !== 1) return;
+    pickAt(event);
+  });
+  card.addEventListener('pointerup', (event) => {
+    try {
+      card.releasePointerCapture(event.pointerId);
+    } catch {
+      // Nothing was captured, and nothing needs releasing.
     }
   });
-  if (typeof EyeDropper !== 'function') dropper.hidden = true;
+  card.addEventListener('keydown', (event) => {
+    const step = event.shiftKey ? 10 : 2;
+    const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    const hsv = hexToHsv(colour);
+    usePicked(hsvToHex(hsv.h, hsv.s + move[0], hsv.v + move[1]));
+  });
+  paintCard();
   dialog({
     title: text('colourPick'),
     body: node(
       'div',
       { class: 'picker' },
       preview,
-      dropper,
+      card,
       hue.element,
       sat.element,
       light.element,

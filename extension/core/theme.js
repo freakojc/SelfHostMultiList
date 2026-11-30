@@ -77,6 +77,44 @@ export function hslToHex(h, s, l) {
   return `#${values.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 }
 
+// The 2D card picks saturation and brightness, which is the HSV square that a reader knows from an
+// image editor: the top left is white, the top right is the pure hue, and the bottom edge is black.
+export function hexToHsv(hex) {
+  if (!isHex(hex)) return { h: 0, s: 0, v: 0 };
+  const [r, g, b] = [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255);
+  const high = Math.max(r, g, b);
+  const low = Math.min(r, g, b);
+  const delta = high - low;
+  let h = 0;
+  if (delta !== 0) {
+    if (high === r) h = (g - b) / delta + (g < b ? 6 : 0);
+    else if (high === g) h = (b - r) / delta + 2;
+    else h = (r - g) / delta + 4;
+  }
+  return {
+    h: Math.round(h * 60),
+    s: high === 0 ? 0 : Math.round((delta / high) * 100),
+    v: Math.round(high * 100),
+  };
+}
+
+export function hsvToHex(h, s, v) {
+  const hue = (((h % 360) + 360) % 360) / 60;
+  const saturation = Math.min(100, Math.max(0, s)) / 100;
+  const value = Math.min(100, Math.max(0, v)) / 100;
+  const chroma = value * saturation;
+  const part = chroma * (1 - Math.abs((hue % 2) - 1));
+  const floor = Math.floor(hue);
+  const [r, g, b] = floor === 0 ? [chroma, part, 0]
+    : floor === 1 ? [part, chroma, 0]
+    : floor === 2 ? [0, chroma, part]
+    : floor === 3 ? [0, part, chroma]
+    : floor === 4 ? [part, 0, chroma]
+    : [chroma, 0, part];
+  const base = value - chroma;
+  return `#${[r, g, b].map((channel) => Math.round((channel + base) * 255).toString(16).padStart(2, '0')).join('')}`;
+}
+
 // The palette that a stored theme adds up to. auto means "no colour of our own"; custom means "the
 // colours of the user, mixed here".
 export function paletteOf(theme) {

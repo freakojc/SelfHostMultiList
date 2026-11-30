@@ -238,6 +238,21 @@ test('the all tab has an order of its own, and the tabs keep theirs', () => {
   assert.deepEqual(normalizeList({ ...sorted, allOrder: ['a2', 'gone', 'a2'] }).allOrder, ['a2'], 'unknown ids are dropped');
 });
 
+test('folding a group in the all view reaches the group that is saved', () => {
+  const list = normalizeList({
+    tabs: [
+      { id: 'all', name: '全部', groups: [] },
+      { id: 'a', name: 'A', groups: [{ id: 'a1', name: '清单一', symbols: [] }] },
+      { id: 'b', name: 'B', groups: [{ id: 'b1', name: '清单二', symbols: [] }] },
+    ],
+  });
+  const shown = orderedGroups(list);
+  shown[0].group.collapsed = !shown[0].group.collapsed;
+  assert.equal(list.tabs[1].groups[0].collapsed, true, 'a clone would lose the fold');
+  shown[0].group.collapsed = !shown[0].group.collapsed;
+  assert.equal(list.tabs[1].groups[0].collapsed, false);
+});
+
 test('the tabs are put in the saved order, with the all tab still first', () => {
   const list = normalizeList({
     tabs: [

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { hexToHsl, hslToHex, isHex, mix, paletteVars, PRESETS, presetName, readableOn, readTheme } from '../extension/core/theme.js';
+import { hexToHsl, hexToHsv, hslToHex, hsvToHex, isHex, mix, paletteVars, PRESETS, presetName, readableOn, readTheme } from '../extension/core/theme.js';
 
 test('the presets hold a full palette, and auto is the first one', () => {
   assert.equal(PRESETS[0].id, 'auto');
@@ -46,6 +46,28 @@ test('the colour picker turns a hex colour into sliders and back', () => {
   assert.equal(hslToHex(0, 0, 0), '#000000');
   assert.deepEqual(hexToHsl('#000000'), { h: 0, s: 0, l: 0 });
   assert.deepEqual(hexToHsl('nope'), { h: 0, s: 0, l: 0 });
+});
+
+test('the colour card moves in saturation and brightness, and comes back to the same colour', () => {
+  assert.deepEqual(hexToHsv('#ff0000'), { h: 0, s: 100, v: 100 });
+  assert.deepEqual(hexToHsv('#00ff00'), { h: 120, s: 100, v: 100 });
+  assert.deepEqual(hexToHsv('#0000ff'), { h: 240, s: 100, v: 100 });
+  assert.deepEqual(hexToHsv('#ffffff'), { h: 0, s: 0, v: 100 });
+  assert.deepEqual(hexToHsv('#000000'), { h: 0, s: 0, v: 0 });
+  assert.deepEqual(hexToHsv('nope'), { h: 0, s: 0, v: 0 });
+  assert.equal(hsvToHex(0, 100, 100), '#ff0000');
+  assert.equal(hsvToHex(120, 100, 100), '#00ff00');
+  assert.equal(hsvToHex(240, 100, 100), '#0000ff');
+  assert.equal(hsvToHex(0, 0, 100), '#ffffff');
+  assert.equal(hsvToHex(0, 0, 0), '#000000');
+  for (const colour of ['#8b5cf6', '#15121f', '#d98324', '#2ea36a']) {
+    const hsv = hexToHsv(colour);
+    const back = hsvToHex(hsv.h, hsv.s, hsv.v);
+    const channels = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+    const was = channels(colour);
+    const now = channels(back);
+    assert.ok(was.every((value, at) => Math.abs(value - now[at]) <= 4), `${colour} became ${back}`);
+  }
 });
 
 test('mix and readableOn follow the colours they are given', () => {

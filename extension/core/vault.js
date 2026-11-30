@@ -237,12 +237,18 @@ export function sortGroups(list, tabId, ids) {
 // The groups that the all tab shows, in the order that was saved for that view. A group that is not in
 // the saved order yet (a new one, for example) keeps the place its tab gives it, after the known ones.
 export function orderedGroups(list) {
-  const next = normalizeList(list);
+  const tabs = Array.isArray(list?.tabs) ? list.tabs : [];
   const byId = new Map();
-  for (const tab of next.tabs) for (const group of tab.groups) byId.set(group.id, { tab, group });
+  for (const tab of tabs) {
+    if (!tab || !Array.isArray(tab.groups)) continue;
+    for (const group of tab.groups) {
+      if (group && typeof group.id === 'string') byId.set(group.id, { tab, group });
+    }
+  }
   const shown = [];
   const seen = new Set();
-  for (const id of next.allOrder) {
+  const order = Array.isArray(list?.allOrder) ? list.allOrder : [];
+  for (const id of order) {
     const found = byId.get(id);
     if (!found || seen.has(id)) continue;
     seen.add(id);

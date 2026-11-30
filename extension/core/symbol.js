@@ -58,7 +58,140 @@ const PRICED = new Set(['cn', 'hk', 'tw', 'us', 'eu', 'kr', 'jp', 'coin', 'index
 const INDEX_EXCHANGES = new Set(['TVC', 'SP', 'INDEX', 'HSI', 'STOXX', 'FTSE', 'CBOEFTSE', 'ICE']);
 const FOREX_EXCHANGES = new Set(['FX', 'FX_IDC', 'OANDA', 'SAXO', 'PEPPERSTONE', 'CAPITALCOM', 'FOREXCOM']);
 // Brokers that quote currencies, metals and indices, and that the panel shows with the Yahoo rate.
-const BROKERS = new Set([...FOREX_EXCHANGES, 'CME', 'SGX']);
+// The futures exchanges are here for their continuous contract: NYMEX:CL1! is the front month of WTI,
+// and Yahoo names the same quote CL=F.
+const BROKERS = new Set([
+  ...FOREX_EXCHANGES,
+  'CME',
+  'SGX',
+  'NYMEX',
+  'COMEX',
+  'CBOT',
+  'ICEUS',
+  'ICEEUR',
+  'NYBOT',
+]);
+
+// A commodity CFD has a readable TradingView code, not the code of a futures exchange: the WTI crude
+// contract is TVC:USOIL or CAPITALCOM:USOIL, and the same quote on Yahoo is CL=F. This is the bridge,
+// and it is used before the exchange rules, because TVC is otherwise an index exchange and CAPITALCOM
+// otherwise a forex broker. Only the exchanges below are matched, so NASDAQ:GOLD stays a share.
+export const COMMODITY_FUTURES = Object.freeze({
+  USOIL: 'CL=F',
+  WTI: 'CL=F',
+  CRUDEOIL: 'CL=F',
+  OIL: 'CL=F',
+  UKOIL: 'BZ=F',
+  BRENT: 'BZ=F',
+  GOLD: 'GC=F',
+  XAU: 'GC=F',
+  XAUUSD: 'GC=F',
+  SILVER: 'SI=F',
+  XAG: 'SI=F',
+  XAGUSD: 'SI=F',
+  COPPER: 'HG=F',
+  NATGAS: 'NG=F',
+  NATURALGAS: 'NG=F',
+  PLATINUM: 'PL=F',
+  XPTUSD: 'PL=F',
+  PALLADIUM: 'PA=F',
+  XPDUSD: 'PA=F',
+  ALUMINUM: 'ALI=F',
+  CORN: 'ZC=F',
+  WHEAT: 'ZW=F',
+  SOYBEAN: 'ZS=F',
+  SOYBEANS: 'ZS=F',
+  SOYBEANOIL: 'ZL=F',
+  SOYBEANMEAL: 'ZM=F',
+  RICE: 'ZR=F',
+  OATS: 'ZO=F',
+  SUGAR: 'SB=F',
+  COFFEE: 'KC=F',
+  COCOA: 'CC=F',
+  COTTON: 'CT=F',
+  ORANGEJUICE: 'OJ=F',
+  LIVECATTLE: 'LE=F',
+  LEANHOGS: 'HE=F',
+  FEEDERCATTLE: 'GF=F',
+  HEATINGOIL: 'HO=F',
+  GASOLINE: 'RB=F',
+  RBOBGASOLINE: 'RB=F',
+  // A continuous contract whose Yahoo code is not the exchange ticker.
+  'BRN1!': 'BZ=F',
+  'UKOIL1!': 'BZ=F',
+  'WTI1!': 'CL=F',
+});
+
+const COMMODITY_EXCHANGES = new Set([
+  'TVC',
+  ...FOREX_EXCHANGES,
+  'FXCM',
+  'IG',
+  'CMCMARKETS',
+  'CMC',
+  'BLACKBULL',
+  'CFI',
+  'SKILLING',
+  'VANTAGE',
+  'WHSELFINVEST',
+  'STONEXTRADING',
+  'TRADENATION',
+  'TICKMILL',
+  'VELOCITYTRADE',
+  'GBEBROKERS',
+  'CXM',
+  'NYMEX',
+  'COMEX',
+  'CBOT',
+  'ICEUS',
+  'ICEEUR',
+  'NYBOT',
+]);
+
+// These codes name a commodity on every exchange that a reader may have picked, including the
+// NASDAQ:USOIL that an early search guess wrote. They are not share tickers of a supported exchange,
+// so the alias is safe; GOLD is deliberately absent because NASDAQ:GOLD is Barrick Gold.
+const COMMODITY_ANYWHERE = new Set([
+  'USOIL',
+  'UKOIL',
+  'WTI',
+  'BRENT',
+  'NATGAS',
+  'NATURALGAS',
+  'XAG',
+  'XAUUSD',
+  'XAGUSD',
+  'XPTUSD',
+  'XPDUSD',
+  'SILVER',
+  'COPPER',
+  'PLATINUM',
+  'PALLADIUM',
+  'CORN',
+  'WHEAT',
+  'SOYBEAN',
+  'SOYBEANS',
+  'SUGAR',
+  'COFFEE',
+  'COCOA',
+  'COTTON',
+  'ORANGEJUICE',
+  'LIVECATTLE',
+  'LEANHOGS',
+  'FEEDERCATTLE',
+  'HEATINGOIL',
+  'GASOLINE',
+  'RBOBGASOLINE',
+  'ALUMINUM',
+]);
+
+// The Yahoo code of a commodity, or null when the code is not one of the aliases above.
+export function commodityYahooOf(symbol) {
+  const [exchange, ticker = ''] = String(symbol).split(':');
+  if (COMMODITY_ANYWHERE.has(ticker)) return COMMODITY_FUTURES[ticker] ?? null;
+  if (!COMMODITY_EXCHANGES.has(exchange)) return null;
+  return COMMODITY_FUTURES[ticker] ?? null;
+}
 
 const CURRENCIES = new Set(
   'USD EUR JPY GBP AUD NZD CAD CHF CNY CNH HKD TWD KRW SGD INR THB MYR IDR PHP VND SEK NOK DKK PLN CZK HUF TRY ZAR MXN BRL RUB ILS SAR AED'.split(
@@ -85,6 +218,8 @@ export function tickerOf(symbol) {
 
 export function marketOf(symbol) {
   const [exchange, ticker = ''] = String(symbol).split(':');
+  // A commodity alias is a quoted future wherever its CFD code is written.
+  if (commodityYahooOf(symbol)) return 'future';
   const known = MARKETS[exchange];
   if (known) return known;
   if (INDEX_EXCHANGES.has(exchange)) return 'index';
@@ -231,8 +366,23 @@ export function readSymbol(raw) {
     if (/^0\d{4}$/.test(code)) return { market: 'hk', symbol: hongKongSymbol(code) };
     return { market: 'tw', symbol: `TWSE:${code}` };
   }
+  // A few commodity names are unambiguous, and their TradingView page is the CFD that a reader knows.
+  const commodity = {
+    USOIL: 'TVC:USOIL',
+    UKOIL: 'TVC:UKOIL',
+    WTI: 'NYMEX:CL1!',
+    BRENT: 'ICEEUR:BRN1!',
+    XAUUSD: 'OANDA:XAUUSD',
+    XAGUSD: 'OANDA:XAGUSD',
+    XPTUSD: 'OANDA:XPTUSD',
+    XPDUSD: 'OANDA:XPDUSD',
+  }[code];
+  if (commodity) return { market: 'future', symbol: commodity };
   const pair = splitCoinPair(code);
   if (pair) return { market: 'coin', symbol: `BINANCE:${code}` };
-  if (/^[A-Z][A-Z.\-]{0,6}$/.test(code)) return { market: 'us', symbol: `NASDAQ:${code.replaceAll('-', '.')}` };
+  if (/^[A-Z][A-Z.\-]{0,6}$/.test(code)) {
+    const symbol = `NASDAQ:${code.replaceAll('-', '.')}`;
+    return { market: marketOf(symbol) ?? 'us', symbol };
+  }
   return null;
 }

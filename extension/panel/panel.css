@@ -1102,19 +1102,31 @@ dialog::backdrop {
   border-radius: 8px;
 }
 
-.picker-dropper {
-  width: 100%;
+.picker-card {
+  position: relative;
+  height: 132px;
   margin-bottom: 8px;
-  padding: 6px 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
-  background: var(--paper);
-  color: var(--ink);
-  font-size: 11px;
+  cursor: crosshair;
+  touch-action: none;
+  outline: none;
 }
 
-.picker-dropper:hover {
+.picker-card:focus-visible {
   border-color: var(--accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.picker-dot {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
 }
 
 .picker-row {

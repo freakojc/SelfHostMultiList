@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
+  commodityYahooOf,
   decimalsOf,
   hongKongCode,
   isCurrencyPair,
@@ -34,6 +35,27 @@ test('the exchange half of an id chooses the market', () => {
     ['BSE:500325', null],
   ];
   for (const [id, market] of cases) assert.equal(marketOf(id), market, id);
+});
+
+test('a commodity CFD is asked as the future it tracks', () => {
+  const cases = [
+    ['TVC:USOIL', 'future', 'CL=F'],
+    ['CAPITALCOM:USOIL', 'future', 'CL=F'],
+    ['TVC:UKOIL', 'future', 'BZ=F'],
+    ['OANDA:XAUUSD', 'future', 'GC=F'],
+    ['OANDA:XAGUSD', 'future', 'SI=F'],
+    ['TVC:SILVER', 'future', 'SI=F'],
+    ['NYMEX:CL1!', 'future', null],
+    ['ICEEUR:BRN1!', 'future', 'BZ=F'],
+    ['NASDAQ:XAG', 'future', 'SI=F'],
+    ['NASDAQ:USOIL', 'future', 'CL=F'],
+    ['NASDAQ:UKOIL', 'future', 'BZ=F'],
+    ['NASDAQ:GOLD', 'us', null],
+  ];
+  for (const [id, market, yahoo] of cases) {
+    assert.equal(marketOf(id), market, id);
+    assert.equal(commodityYahooOf(id), yahoo, id);
+  }
 });
 
 test('the mainland code carries its prefix, and Hong Kong keeps its zeros', () => {
@@ -72,6 +94,11 @@ test('what a user types becomes an id, or a refusal', () => {
   assert.deepEqual(readSymbol('XETR:IFX'), { symbol: 'XETR:IFX', market: 'eu' });
   assert.deepEqual(readSymbol('BTCUSDT'), { symbol: 'BINANCE:BTCUSDT', market: 'coin' });
   assert.deepEqual(readSymbol('binance:btcusdt.p'), { symbol: 'BINANCE:BTCUSDT.P', market: 'coin' });
+  assert.deepEqual(readSymbol('USOIL'), { symbol: 'TVC:USOIL', market: 'future' });
+  assert.deepEqual(readSymbol('UKOIL'), { symbol: 'TVC:UKOIL', market: 'future' });
+  assert.deepEqual(readSymbol('WTI'), { symbol: 'NYMEX:CL1!', market: 'future' });
+  assert.deepEqual(readSymbol('BRENT'), { symbol: 'ICEEUR:BRN1!', market: 'future' });
+  assert.deepEqual(readSymbol('XAG'), { symbol: 'NASDAQ:XAG', market: 'future' });
   assert.equal(readSymbol(''), null);
   assert.equal(readSymbol('贵州茅台'), null);
 });

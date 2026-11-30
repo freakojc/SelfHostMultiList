@@ -205,7 +205,7 @@ test('the chart endpoint answers when the spark endpoint is refused', async () =
   const asked = [];
   const stub = stubFetch((url) => {
     asked.push(String(url));
-    if (url.startsWith('https://query1.finance.yahoo.com/v8/finance/spark')) return { status: 403 };
+    if (url.startsWith('https://query1.finance.yahoo.com/v7/finance/spark')) return { status: 403 };
     if (url.startsWith('https://query1.finance.yahoo.com/v8/finance/chart/AAPL')) {
       return { json: { chart: { result: [{ meta: { symbol: 'AAPL', regularMarketPrice: 232.14, chartPreviousClose: 230.02, shortName: 'Apple Inc.' } }] } } };
     }
@@ -223,7 +223,7 @@ test('the chart endpoint answers when the spark endpoint is refused', async () =
 
 test('a NASDAQ index code is asked of Yahoo with a caret', async () => {
   const stub = stubFetch((url) => {
-    if (url.includes('v8/finance/spark')) {
+    if (url.includes('v7/finance/spark')) {
       return { json: { spark: { result: [{ symbol: '^XAU', response: [{ meta: { regularMarketPrice: 201.5, chartPreviousClose: 200 } }] }] } } };
     }
     return { status: 404 };
@@ -232,6 +232,75 @@ test('a NASDAQ index code is asked of Yahoo with a caret', async () => {
     const { prices } = await pricesOf(['NASDAQ:XAU']);
     assert.equal(prices.get('NASDAQ:XAU').last, 201.5);
     assert.ok(stub.asked.some((one) => decodeURIComponent(one.url).includes('symbols=^XAU')), stub.asked.map((one) => one.url).join(' | '));
+  } finally {
+    stub.restore();
+  }
+});
+
+// Yahoo delisted ^XAG, so NASDAQ:XAG asks for the COMEX silver future instead. The code in the list is
+// unchanged: the alias is resolved when the quote is read.
+test('the delisted PHLX silver code falls back to the silver future', async () => {
+  const stub = stubFetch((url) => {
+    if (url.includes('v7/finance/spark')) {
+      return { json: { spark: { result: [{ symbol: 'SI=F', response: [{ meta: { regularMarketPrice: 43.22, chartPreviousClose: 43.702 } }] }] } } };
+    }
+    return { status: 404 };
+  });
+  try {
+    const { prices } = await pricesOf(['NASDAQ:XAG']);
+    assert.equal(prices.get('NASDAQ:XAG').last, 43.22);
+    assert.ok(stub.asked.some((one) => decodeURIComponent(one.url).includes('symbols=SI=F')), stub.asked.map((one) => one.url).join(' | '));
+    assert.ok(!stub.asked.some((one) => decodeURIComponent(one.url).includes('symbols=^XAG')), 'the delisted code is not asked');
+  } finally {
+    stub.restore();
+  }
+});
+
+// A commodity CFD such as TVC:USOIL has no quote source of its own. The alias table turns it into the
+// Yahoo WTI contract, while the row keeps its TradingView code.
+test('a commodity CFD asks for the Yahoo future it tracks', async () => {
+  const asked = [];
+  const stub = stubFetch((url) => {
+    asked.push(decodeURIComponent(String(url)));
+    if (url.includes('v7/finance/spark')) {
+      return { json: { spark: { result: [{ symbol: 'CL=F', response: [{ meta: { regularMarketPrice: 84.02, chartPreviousClose: 83.08 } }] }] } } };
+    }
+    return { status: 404 };
+  });
+  try {
+    const { prices } = await pricesOf(['TVC:USOIL']);
+    assert.equal(prices.get('TVC:USOIL').last, 84.02);
+    assert.ok(asked.some((url) => url.includes('symbols=CL=F')), asked.join(' | '));
+  } finally {
+    stub.restore();
+  }
+});
+
+test('a continuous future drops its contract number before =F', async () => {
+  const asked = [];
+  const stub = stubFetch((url) => {
+    asked.push(decodeURIComponent(String(url)));
+    if (url.includes('v7/finance/spark')) {
+      return {
+        json: {
+          spark: {
+            result: [
+              { symbol: '6E=F', response: [{ meta: { regularMarketPrice: 1.0883, chartPreviousClose: 1.09 } }] },
+              { symbol: 'BZ=F', response: [{ meta: { regularMarketPrice: 89.07, chartPreviousClose: 88.5 } }] },
+            ],
+          },
+        },
+      };
+    }
+    return { status: 404 };
+  });
+  try {
+    const { prices } = await pricesOf(['CME:6E1!', 'ICEEUR:BRN1!']);
+    assert.equal(prices.get('CME:6E1!').last, 1.0883);
+    assert.equal(prices.get('ICEEUR:BRN1!').last, 89.07);
+    assert.ok(asked.some((url) => url.includes('6E=F')), asked.join(' | '));
+    assert.ok(asked.some((url) => url.includes('BZ=F')), asked.join(' | '));
+    assert.ok(!asked.some((url) => url.includes('6E1=F') || url.includes('BRN=F')), 'the contract number and the wrong Brent ticker are not asked');
   } finally {
     stub.restore();
   }

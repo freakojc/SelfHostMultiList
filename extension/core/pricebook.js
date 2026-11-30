@@ -5,7 +5,7 @@
 // ask public interfaces of the exchanges and of the big quote sites, with no key and no account; each
 // answer is parsed here, and nothing but the request leaves this browser.
 
-import { decimalsOf, exchangeOf, hongKongCode, isPerpetual, mainlandCode, marketOf, splitCoinPair, tickerOf, yahooTicker } from './symbol.js';
+import { commodityYahooOf, decimalsOf, exchangeOf, hongKongCode, isPerpetual, mainlandCode, marketOf, splitCoinPair, tickerOf, yahooTicker } from './symbol.js';
 
 const TIMEOUT_MS = 10_000;
 const CHUNK = 60;
@@ -53,13 +53,26 @@ const chunks = (list, size) => {
 
 // The code that Yahoo knows a symbol by. A currency pair is written with =X, a future with =F, and an
 // index with a caret, which is not the code that a TradingView page uses.
-const INDEX_YAHOO = { SPX: '^GSPC', NDX: '^NDX', DJI: '^DJI', VIX: '^VIX', RUT: '^RUT', XAU: '^XAU', XAG: '^XAG', SOX: '^SOX' };
+const INDEX_YAHOO = { SPX: '^GSPC', NDX: '^NDX', DJI: '^DJI', VIX: '^VIX', RUT: '^RUT', XAU: '^XAU', SOX: '^SOX' };
+
+// The Yahoo code of a continuous future: CL1! is CL=F, 6E1! is 6E=F, and BRN1! is the Brent contract
+// under its Yahoo code BZ=F, which the commodity table above supplies.
+const futureYahooKey = (ticker) => {
+  const continuous = ticker.match(/^(.+?)\d+!$/);
+  if (continuous) return `${continuous[1]}=F`;
+  if (ticker.endsWith('!')) return `${ticker.slice(0, -1)}=F`;
+  return ticker;
+};
 
 const yahooKeyOf = (symbol) => {
+  // A commodity CFD, and the NASDAQ:XAG whose PHLX index Yahoo delisted, resolve before the market
+  // rules: the silver future is what a row for XAG can actually show.
+  const alias = commodityYahooOf(symbol);
+  if (alias) return alias;
   const market = marketOf(symbol);
   const ticker = tickerOf(symbol);
   if (market === 'fx') return `${ticker}=X`;
-  if (market === 'future') return ticker.endsWith('!') ? `${ticker.slice(0, -1)}=F` : ticker;
+  if (market === 'future') return futureYahooKey(ticker);
   // A NASDAQ index such as NASDAQ:XAU is an index on Yahoo, with a caret before its code.
   if (INDEX_YAHOO[ticker]) return INDEX_YAHOO[ticker];
   if (market === 'index') return ticker.startsWith('^') ? ticker : `^${ticker}`;
@@ -329,7 +342,7 @@ const readers = {
     const found = new Map();
     for (const part of chunks(tickers, 20)) {
       const query = new URLSearchParams({ symbols: part.join(','), range: '1d', interval: '1h' });
-      const payload = await getJson(`https://query1.finance.yahoo.com/v8/finance/spark?${query}`);
+      const payload = await getJson(`https://query1.finance.yahoo.com/v7/finance/spark?${query}`);
       for (const [ticker, quote] of readYahoo(payload)) found.set(ticker, quote);
     }
     return found;

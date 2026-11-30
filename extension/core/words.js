@@ -143,7 +143,7 @@ export const WORDS = {
   riseGreen: ['绿涨红跌', '綠漲紅跌', 'Rises green, falls red'],
   trendNote: ['只改变清单里上涨与下跌数字的颜色，不改变面板的配色。', '只改變清單裡上漲與下跌數字的顏色，不改變面板的配色。', 'Changes only the colours of the up and down numbers, not the panel itself.'],
   colourPick: ['选择颜色', '選擇顏色', 'Choose a colour'],
-  eyedropper: ['吸管取色', '吸管取色', 'Pick a colour from the screen'],
+  colourCard: ['色卡', '色卡', 'Colour card'],
   hue: ['色相', '色相', 'Hue'],
   saturation: ['饱和度', '飽和度', 'Saturation'],
   lightness: ['亮度', '亮度', 'Lightness'],

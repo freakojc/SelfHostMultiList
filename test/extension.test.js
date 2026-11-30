@@ -177,12 +177,18 @@ test('the group folds by its name, the search bar is hidden, and the card can sh
   assert.match(js, /state\.settings\.primary === 'name'/);
   assert.match(js, /menuItem\(text\('primaryCode'\)/);
   assert.match(js, /menuItem\(text\('primaryName'\)/);
-  assert.match(js, /function openColorPicker[\s\S]*EyeDropper/);
+  assert.match(js, /function openColorPicker[\s\S]*class: 'picker-card'/);
+  assert.match(js, /pointerdown/);
+  assert.match(js, /pointermove/);
+  assert.match(js, /hsvToHex/);
+  assert.doesNotMatch(js, /EyeDropper/);
   const css = await read(join(extension, 'panel', 'panel.css'));
   assert.match(css, /\.search-results\s*\{[^}]*scrollbar-width: none/s);
   assert.match(css, /\.search-results::-webkit-scrollbar\s*\{[^}]*display: none/s);
   assert.match(css, /\.group-name-button/);
-  assert.match(css, /\.picker-dropper/);
+  assert.match(css, /\.picker-card/);
+  assert.match(css, /\.picker-dot/);
+  assert.doesNotMatch(css, /\.picker-dropper/);
 });
 
 test('the colour dialog holds a picker with a decision, and a rise colour', async () => {
